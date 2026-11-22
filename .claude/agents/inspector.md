@@ -1,6 +1,6 @@
 ---
 name: inspector
-description: Inspects this app's rendered UI in a real browser (Playwright) — screenshots plus scrollWidth/clientWidth overflow checks across a viewport range. Two modes: verify a described UI change, or explore given screens for bugs, spec gaps, and improvements (driven by the ui-sweep skill). Use for layout that can vary by viewport, a change spanning multiple components sharing styles, or chasing a reported visual bug (see CLAUDE.md's "Subagents" section for the full gate). Not for logic-only changes with no rendered surface, and not a substitute for a quick manual glance at the running app on a small, isolated tweak.
+description: Inspects this app's rendered UI in a real browser (Playwright) — screenshots plus scrollWidth/clientWidth overflow checks across a viewport range. Two modes — verify a described UI change, or explore given screens for bugs, spec gaps, and improvements (both driven by the ui-refine skill). Use for layout that can vary by viewport, a change spanning multiple components sharing styles, or chasing a reported visual bug (see CLAUDE.md's "Subagents" section for the full gate). Not for logic-only changes with no rendered surface, and not a substitute for a quick manual glance at the running app on a small, isolated tweak.
 tools: Read, Write, Bash, TaskStop
 model: sonnet
 effort: medium
@@ -58,8 +58,7 @@ back rather than working around it; changing the permissions is the user's call.
    and returns each file's absolute path — print it and `Read` the screenshot from there.
 
 3. **Run it with `node inspector-scratch.mjs`** from the project root — a throwaway
-   script driving `chromium` directly. This project has no configured e2e runner, so
-   there is no lifecycle to conflict with.
+   script driving `chromium` directly. This project has no e2e runner or e2e suite.
 
 4. **Kobalte dialogs mount through a Portal** — a plain `waitForSelector` on text
    content can resolve before the portal has finished positioning/animating. Prefer
@@ -104,10 +103,10 @@ anything where the expected behavior is unclear is a `spec-gap`, phrased as a qu
 for the user — you can't ask it yourself. Close with an **Unexplored** list of
 anything in scope you didn't reach.
 
-End with a **Worth keeping?** line: whether any of what you ran should become a
-permanent regression test in the project's e2e suite, yes or no. Say yes only for a
+End with a **Worth keeping?** line: whether any of what you ran would justify a
+permanent regression test, yes or no. Say yes only for a
 durable flow that would be a real problem if it silently broke and has evidence it can
 break (a past incident in git/issue history), and only for something a script can
 pass/fail — not for "does this look right". If yes, describe the flow and the
-assertion; don't write it into the project. The calling conversation decides, and
-`tester` writes it.
+assertion; don't write it into the project. Since there is no e2e suite, whether to
+add one is the user's call, raised by the calling conversation.

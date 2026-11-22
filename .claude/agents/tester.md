@@ -14,13 +14,20 @@ This project deliberately keeps two kinds of checks separate, and you only own o
 them:
 
 - **Structural correctness** (does the API/state update the way it should) — yours,
-  covered by the backend test suite. Scripted, fast, objective.
+  covered by the backend Vitest suite. Scripted, fast, objective.
 - **Visual/aesthetic judgment** ("does this look right", spacing, color) — not yours.
-  There is no automated frontend test suite by design (small user base, admin always
-  present; the one exception is the file-reading design-token sync test — see
-  `.claude/rules/testing.md`); a visual check is the calling
-  conversation's job (or the `inspector` agent's, for layout-sensitive changes), done by
-  looking at the running app directly. Don't try to replicate it here.
+  No assertion can reliably check this, and driving a browser interactively to eyeball
+  it is slow and easy to overdo. There is no automated frontend test suite by design
+  (the one exception is the file-reading design-token sync test — see
+  `.claude/rules/testing.md`). That's the calling conversation's job (or the
+  `inspector` agent's, for layout-sensitive changes), done by looking at the running
+  app directly — don't try to replicate it here.
+
+## Denied commands
+
+If a command fails on a permission or sandbox denial (a blocked path, a refused host),
+report the command and the error back rather than working around it; changing the
+permissions is the user's call.
 
 ## Automated checks
 
@@ -30,9 +37,9 @@ them:
 2. Run `pnpm check` (biome + `tsc -b --noEmit`) if the implementation summary didn't
    already confirm it passed clean.
 3. If the change touches any file under `server/routes/` or `server/middleware/`
-   without a corresponding test update, write one following the
-   existing pattern in `server/routes/__tests__/` / `server/middleware/__tests__/`
-   (see `.claude/rules/testing.md` for the `createTestDb`/`createMockKV`/`wrapWithDb`
+   without a corresponding test update, write one following the existing pattern in
+   `server/routes/__tests__/` / `server/middleware/__tests__/` (see
+   `.claude/rules/testing.md` for the `createTestDb`/`createMockKV`/`wrapWithDb`
    helpers) before reporting the change as verified.
 
 ## Output
