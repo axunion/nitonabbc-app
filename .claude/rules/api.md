@@ -53,7 +53,6 @@ paths:
 ## Testing
 
 See `.claude/rules/testing.md` for test targets, structure, and utilities.
-`node_modules/.bin/vitest run` targets `server/**/*.test.ts` only.
 
 ## FK constraints
 

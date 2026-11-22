@@ -86,7 +86,7 @@ it("example", async () => {
 ## TDD workflow
 
 1. **Write the test first** — describe the expected behavior in the test
-2. **Make it fail (Red)** — run `node_modules/.bin/vitest run` and confirm failure
+2. **Make it fail (Red)** — run `pnpm test` and confirm failure
 3. **Implement (Green)** — write the minimum code to make the test pass
 4. **Refactor** — clean up the code while keeping tests green
 
@@ -94,9 +94,3 @@ it("example", async () => {
 
 Mock external HTTP calls like the LINE API with `vi.spyOn(global, "fetch")`.
 Do not forget `afterEach(() => vi.restoreAllMocks())`.
-
-## Note: pnpm test vs direct vitest
-
-Because better-sqlite3 requires native bindings that pnpm's build-approval flow
-may block, run tests directly with `node_modules/.bin/vitest run` rather than
-`pnpm test` if the latter fails with `ERR_PNPM_IGNORED_BUILDS`.

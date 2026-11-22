@@ -28,23 +28,19 @@ The npm scripts `deploy` and `db:migrate:remote` are **intentionally not defined
 - `wrangler d1 migrations apply ... --remote` — production DB migrations run via GitHub Actions only
 - Any other `wrangler` command targeting production with `--remote`
 
-**Allowed locally:**
-
-- `pnpm db:migrate:local` — apply pending migrations to local D1
-- `pnpm db:reset` — wipe local D1 and re-apply all migrations from scratch
-- `pnpm db:seed` — insert sample data from `scripts/seed.sql`
-- `pnpm db:fresh` — `db:reset` + `db:seed` in one step
-- All other local dev operations: `pnpm dev`, `pnpm build`, `pnpm check`, `pnpm test`, etc.
+Everything else is local and allowed: `pnpm dev`, `pnpm build`, `pnpm check`,
+`pnpm test`, and the `pnpm db:*` scripts, which only touch local D1 (see
+`.claude/rules/api.md`).
 
 ## Architecture
 
 - **Routing**: `@solidjs/router`. Routes defined in `src/index.tsx`, root layout in `src/App.tsx` (auth gate + Toaster)
   - Member routes (`/`, `/settings`, `/bulletin/*`) nest under `MemberLayout` (TabBar)
-  - Admin routes (`/admin/*`) nest under `AdminLayout` (sidebar, admin role guard)
+  - Admin routes (`/admin/*`) nest under `AdminLayout` (sidebar at ≥900px, admin role guard)
   - TabBar behavior (mobile vs desktop, per-tab state restoration): see `docs/spec.md`
 - **Auth context**: `useAuth()` from `src/store/AuthContext.tsx` — provides user info and `logout`
 
-See `.claude/rules/` for detailed conventions per area (UI, CSS, API, testing), and `DESIGN.md` for the design system (tokens, theme, layout).
+See `.claude/rules/` for detailed conventions per area (UI, CSS, API, bulletin, testing), and `DESIGN.md` for the design system (tokens, theme, layout).
 
 ## Environments
 

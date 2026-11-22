@@ -22,7 +22,7 @@ pnpm dev                         # Vite + workerd at http://localhost:5173
 | `pnpm dev` | Dev server (Vite HMR + workerd) |
 | `pnpm build` | Type-check and build for production |
 | `pnpm check` | Biome lint/format + TypeScript check |
-| `pnpm test` | Run server tests (Vitest) |
+| `pnpm test` | Run tests (Vitest: server routes/middleware + design token sync) |
 | `pnpm db:generate` | Generate a Drizzle migration from `server/db/schema.ts` |
 | `pnpm db:migrate:local` | Apply pending migrations to local D1 |
 | `pnpm db:fresh` | Wipe local D1, re-apply migrations, seed sample data |

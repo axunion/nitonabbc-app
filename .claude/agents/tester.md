@@ -31,9 +31,7 @@ permissions is the user's call.
 
 ## Automated checks
 
-1. Run `node_modules/.bin/vitest run` (not `pnpm test` — better-sqlite3's native
-   bindings can trip pnpm's build-approval flow; see `.claude/rules/testing.md`). All
-   tests must pass, not just the ones touching changed files.
+1. Run `pnpm test`. All tests must pass, not just the ones touching changed files.
 2. Run `pnpm check` (biome + `tsc -b --noEmit`) if the implementation summary didn't
    already confirm it passed clean.
 3. If the change touches any file under `server/routes/` or `server/middleware/`

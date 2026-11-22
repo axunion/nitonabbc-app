@@ -18,6 +18,11 @@ conventions — do not re-explain those conventions here.
 Confirm with the user: feature name, the DB fields it needs, and whether it
 needs a new page/route or only an API. Stop and ask if any of these is unclear.
 
+A whole new feature is usually Large in CLAUDE.md's "Subagents" tiers, so before
+step 1 propose driving it with `/goal`, with a completion condition that requires
+`reviewer` and `tester` (plus `security-reviewer` if it touches admin routes or
+auth) to pass.
+
 ## 1. Spec
 
 Create `docs/<feature-name>.md` and link it from `docs/spec.md`'s feature table.
@@ -35,7 +40,7 @@ Follow `/db-migrate` to generate and apply the migration:
 Create `server/routes/__tests__/<resource>.test.ts` **before** the route.
 Follow `@.claude/rules/api.md` and `@.claude/rules/testing.md` for structure,
 response conventions, and test helpers. Register the route in `server/index.ts`.
-Run `node_modules/.bin/vitest run` to confirm Red → Green.
+Run `pnpm test` to confirm Red → Green.
 
 ## 4. Fetch layer
 
@@ -61,11 +66,11 @@ other is a TypeScript error, not a silent gap. Never hardcode UI text.
 ## 7. Entry point (if applicable)
 
 If the feature needs a dashboard entry point, add a widget per the dashboard
-layout in `docs/spec.md` (2-column grid, span per item count).
+layout in `docs/spec.md` (2-column grid; new widgets are `span 1`, only the
+bulletin widget spans 2).
 
 ## 8. Verify
 
-Run `pnpm check && node_modules/.bin/vitest run`, then follow CLAUDE.md's
-"Subagents" section: a whole new feature is usually Large, so propose `/goal`
-(with `reviewer` and `tester` in the completion condition) rather than
-finishing silently; add `security-reviewer` if it touches admin routes or auth.
+Run `pnpm check && pnpm test`, then run `reviewer` and `tester` in parallel
+(plus `security-reviewer` if it touches admin routes or auth) and address their
+findings before reporting the feature as done.

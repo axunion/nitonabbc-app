@@ -4,7 +4,7 @@
 
 管理者がメンバーの追加・編集・無効化・招待リンク管理、および週報テンプレートの設定を行うページ群。
 設定ページ (`/settings`) 内のリンクから `/admin/members` にアクセスできる（管理者のみ表示）。
-管理画面はタブバーの外側にあり、PC 向けサイドバーレイアウト（`AdminLayout`）で表示する。
+管理画面はタブバーの外側にあり、専用レイアウト（`AdminLayout`。900px 以上はサイドバー、未満は iOS 風）で表示する。
 
 ## 機能（メンバー管理）
 
@@ -49,7 +49,7 @@
 
 ## 機能（週報テンプレート設定）
 
-`/admin/bulletin-template`（管理者のみ）。全セクションのラベル・表示/非表示・種別ごとの設定をインラインで編集する画面。詳細な画面仕様・セクション種別カタログは [bulletin.md](./bulletin.md) を参照。
+`/admin/bulletin-template`（管理者のみ）。全セクションのラベル・表示/非表示・種別ごとの設定をインラインで編集する画面。セクション構成は固定（デフォルトテンプレート）で、セクションの追加・削除・並び替えは行わない。詳細な画面仕様・セクション種別カタログは [bulletin.md](./bulletin.md) を参照。
 
 - テンプレート取得は認証済み全員が可能（`GET`）。保存・削除（デフォルトに戻す）は管理者のみ（`PUT` / `DELETE`）
 - 保存時にサーバー側でバリデーション（`type` が有効値であること、`id` の重複禁止）とサニタイズ（旧 `inputType` 値の正規化など。member 項目の `role` は保持する）を行う
@@ -115,13 +115,13 @@
 | ファイル | 役割 |
 |---------|------|
 | `server/middleware/admin.ts` | 管理者ロール検証ミドルウェア |
-| `server/routes/admin.ts` | 管理 API エンドポイント（5ルート） |
+| `server/routes/admin.ts` | 管理 API エンドポイント（6ルート） |
 | `server/routes/members.ts` | アクティブメンバー一覧 API（`GET /api/members`、認証済み全員） |
 | `server/routes/invite.ts` | 招待トークン検証・招待リンクの実処理（「招待リンクコピー」で生成する URL の消費側） |
 | `server/routes/bulletinTemplate.ts` | 週報テンプレート API（GET/PUT/DELETE、バリデーション・サニタイズ・旧キー移行） |
 | `server/routes/bulletinTemplateDefaults.ts` | デフォルトテンプレート定義 |
 | `src/store/AuthContext.tsx` | 認証コンテキスト（`useAuth()` フック） |
-| `src/components/AdminLayout/AdminLayout.tsx` | 管理者専用レイアウト（サイドバー + 管理者ロールガード） |
+| `src/components/AdminLayout/AdminLayout.tsx` | 管理者専用レイアウト（900px 以上でサイドバー + 管理者ロールガード） |
 | `src/components/MemberLayout/MemberLayout.tsx` | メンバー向けレイアウト（TabBar を内包） |
 | `src/components/ConfirmDialog/ConfirmDialog.tsx` | 確認ダイアログ（Kobalte Dialog ベース、非同期確認対応） |
 | `src/components/Toast/` | トースト通知（`showToast()` 命令型 API） |
@@ -132,8 +132,6 @@
 | `src/pages/BulletinTemplate/hooks/useTemplateEditor.ts` | テンプレート編集状態管理（dirty 判定・保存・リセット） |
 
 ## ルーティング
-
-`@solidjs/router` を使用。ルートは `src/index.tsx` に定義されており、`App` がルートレイアウト（認証ゲート・Toaster）として機能する。
 
 `/admin` プレフィックスのルートは `AdminLayout` 内にネストされ、`AdminLayout` が管理者ロールを検証する。非管理者は `/` へリダイレクトする。
 
