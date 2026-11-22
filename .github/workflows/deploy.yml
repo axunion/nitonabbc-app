@@ -8,6 +8,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -37,13 +38,7 @@ jobs:
         run: pnpm build
 
       - name: Apply D1 migrations (production)
-        if: github.ref == 'refs/heads/main'
         run: pnpm exec wrangler d1 migrations apply nitonabbc-db --remote
 
       - name: Deploy to production
-        if: github.ref == 'refs/heads/main'
         run: pnpm exec wrangler deploy --config dist/nitonabbc_app/wrangler.json
-
-      - name: Upload preview version
-        if: github.ref != 'refs/heads/main'
-        run: pnpm exec wrangler versions upload --config dist/nitonabbc_app/wrangler.json

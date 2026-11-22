@@ -29,4 +29,4 @@ pnpm dev                         # Vite + workerd at http://localhost:5173
 
 ## Deployment
 
-Production and Preview deployments run via GitHub Actions on push (`main` → Production, other branches → Preview). Never run `wrangler deploy` or remote D1 migrations locally — see the Safety section in `CLAUDE.md`.
+Production is the only deployed environment, deployed by manually dispatching the `Deploy` GitHub Actions workflow on `main`; all other verification happens locally. Never run `wrangler deploy` or remote D1 migrations locally — see the Safety section in `CLAUDE.md`.

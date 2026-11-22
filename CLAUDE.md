@@ -24,7 +24,7 @@ The npm scripts `deploy` and `db:migrate:remote` are **intentionally not defined
 
 **Never run the following from a local machine:**
 
-- `wrangler deploy` — production deployments run via manual dispatch of `deploy.yml` on `main` (any other branch deploys Preview)
+- `wrangler deploy` — production deployments run via manual dispatch of `deploy.yml` on `main`
 - `wrangler d1 migrations apply ... --remote` — production DB migrations run via GitHub Actions only
 - Any other `wrangler` command targeting production with `--remote`
 
@@ -50,11 +50,14 @@ See `.claude/rules/` for detailed conventions per area (UI, CSS, API, testing), 
 
 | Env | Description |
 |-----|-------------|
-| Local | `pnpm dev` starts Vite (HMR) + workerd together via `@cloudflare/vite-plugin`. Set `DEV_AUTH=true` in `.dev.vars` to skip LINE auth and auto-login as admin |
-| Preview | Deployed via manual dispatch of `deploy.yml` (non-`main` branch) — auto-deploy on push is currently disabled pending production readiness |
-| Production | Deployed via manual dispatch of `deploy.yml` (`main` branch) — auto-deploy on push is currently disabled pending production readiness |
+| Local | `pnpm dev` starts Vite (HMR) + workerd together via `@cloudflare/vite-plugin`, with D1/KV simulated under `.wrangler/state`. Set `DEV_AUTH=true` in `.dev.vars` to skip LINE auth and auto-login as admin |
+| Production | Deployed via manual dispatch of `deploy.yml` on `main` — auto-deploy on push is currently disabled pending production readiness |
 
-KV / D1 bindings are isolated per environment. LINE Login callback URLs must be configured per environment.
+There is no remote preview environment: `wrangler.jsonc` has a single set of D1/KV
+bindings, so anything deployed shares production data. All verification happens
+locally. Adding one later means a separate `env` block in `wrangler.jsonc` with its own
+D1/KV resources, plus the new domain's callback URL registered in the LINE channel
+(the app builds the callback URL from the request, not from config).
 
 ## Database (Cloudflare D1 + Drizzle)
 
