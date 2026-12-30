@@ -377,6 +377,39 @@ describe("GET /api/auth/me", () => {
     expect(res.status).toBe(401);
   });
 
+  it.each([
+    ["unlinked by a reinvite", null],
+    ["relinked to another LINE account", "U_correct"],
+  ])(
+    "returns 401 when the member was %s after login",
+    async (_, lineUserId) => {
+      const [user] = await db
+        .insert(schema.users)
+        .values({
+          name: "Reinvited User",
+          role: "member",
+          lineUserId,
+          inviteToken: "tok_reinvited",
+          inviteUsed: lineUserId !== null,
+          isActive: true,
+        })
+        .returning();
+      const kv = createMockKV({
+        "session:sid": JSON.stringify({
+          userId: user.id,
+          lineUserId: "U_wrong",
+          role: "member",
+        }),
+      });
+      const res = await testApp.request(
+        "http://localhost/api/auth/me",
+        { headers: { Cookie: "session_id=sid" } },
+        createEnv({ SESSION_KV: kv }),
+      );
+      expect(res.status).toBe(401);
+    },
+  );
+
   it("returns user info for a valid session", async () => {
     const [user] = await db
       .insert(schema.users)

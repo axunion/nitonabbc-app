@@ -72,7 +72,8 @@ export const authMiddleware = createMiddleware<AppEnv>(async (c, next) => {
     where: eq(users.id, session.userId),
   });
 
-  if (!row?.isActive) {
+  // A reinvite unlinks the LINE account, so sessions opened with it must end too
+  if (!row?.isActive || row.lineUserId !== session.lineUserId) {
     return c.json({ error: "Unauthorized" }, 401);
   }
 

@@ -282,7 +282,11 @@ export function Management() {
                                 {t("management.inviteLink")}
                               </button>
                             </Show>
-                            <Show when={member.lineUserId}>
+                            <Show
+                              when={
+                                member.lineUserId && member.id !== user().id
+                              }
+                            >
                               <button
                                 type="button"
                                 class={styles.actionButton}

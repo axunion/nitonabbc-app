@@ -39,6 +39,7 @@
 - セッション有効期限: **30日**（セッション発行時に固定 TTL を設定。スライディング延長なし）
 - 以下の場合にリクエストが 401 になる:
   - 管理者がユーザーを無効化した場合（KV セッションは残存するが、`authMiddleware` が DB の `is_active = 0` を検出して 401 を返す）
+  - 管理者が再招待で LINE 連携を解除した場合（KV セッションは残存するが、`authMiddleware` がセッションの `lineUserId` と DB の `line_user_id` の不一致を検出して 401 を返す。別の LINE アカウントで連携し直した後も、以前のセッションは使えない）
   - ユーザー自身がログアウトした場合（KV セッションを削除）
   - セッション発行から30日が経過した場合（KV の TTL 切れ）
 
@@ -104,7 +105,7 @@
 | ファイル | 役割 |
 |---------|------|
 | `server/types.ts` | `AppEnv`, `User`, `SessionData` 型定義 |
-| `server/middleware/auth.ts` | セッション検証ミドルウェア（`DEV_AUTH` バイパス・`is_active` チェック含む） |
+| `server/middleware/auth.ts` | セッション検証ミドルウェア（`DEV_AUTH` バイパス・`is_active` と LINE 連携のチェック含む） |
 | `server/routes/auth.ts` | 認証エンドポイント実装（callback で招待フロー分岐含む） |
 | `server/routes/invite.ts` | 招待トークン検証・LINE認証リダイレクト |
 | `src/store/auth.ts` | `/api/auth/me` を `createResource` で取得する認証ストア |
