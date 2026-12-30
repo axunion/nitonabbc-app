@@ -57,7 +57,7 @@ and the `pageContainer` composes pattern. Register the route in
 
 Add a new top-level namespace to both `src/locales/ja.ts` and
 `src/locales/en.ts` (e.g. `attendance: { title: "...", present: "..." }`),
-with leaf keys in flatCase. `en.ts` is typed against `Dictionary = typeof ja`
+with leaf keys in camelCase. `en.ts` is typed against `Dictionary = typeof ja`
 (`src/locales/index.ts`), so a key added to one file and forgotten in the
 other is a TypeScript error, not a silent gap. Never hardcode UI text.
 

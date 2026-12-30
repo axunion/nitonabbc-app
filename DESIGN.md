@@ -502,7 +502,7 @@ minus padding where shapes nest).
   sizes a token already switches.
 - Do compose shared classes from `shared.module.css` (member) or
   `admin.module.css` (admin) instead of duplicating them.
-- Do apply the fadeIn animation to page containers.
+- Do apply the fadeIn animation to member page containers.
 - Don't use `--glass-*`, `backdrop-filter` or the mesh gradient in admin CSS,
   and don't compose `shared.module.css` from admin pages.
 - Don't show empty-state text such as "No items found"; show only the

@@ -63,7 +63,3 @@ See `.claude/rules/api.md` for schema, access, and migration-command conventions
 
 One concern per file; split new code when a file exceeds ~300 lines. Don't split
 existing files unless asked.
-
-## Claude Code Automation
-
-Configs in `.claude/rules/`, agents in `.claude/agents/`, skills in `.claude/skills/`.

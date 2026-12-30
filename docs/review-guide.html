@@ -190,7 +190,7 @@ tr:hover td{background:var(--gold-bg)}
       <!-- IframeViewer -->
       <rect x="16" y="260" width="130" height="44" rx="8" fill="#F0F9FF" stroke="#7DD3FC" stroke-width="1.5"/>
       <text x="81" y="279" text-anchor="middle" font-size="12" fill="#1C1C2E" font-family="sans-serif" font-weight="600">iframe 表示</text>
-      <text x="81" y="294" text-anchor="middle" font-size="10" fill="#6B7280" font-family="sans-serif">経費 / ファイル</text>
+      <text x="81" y="294" text-anchor="middle" font-size="10" fill="#6B7280" font-family="sans-serif">立替精算 / ファイル</text>
 
       <!-- BulletinList -->
       <rect x="260" y="260" width="140" height="38" rx="8" fill="#FFFBF0" stroke="#C9A84C" stroke-width="1.5"/>
@@ -387,7 +387,7 @@ tr:hover td{background:var(--gold-bg)}
         <!-- Expense widget -->
         <rect x="240" y="68" width="62" height="62" rx="8" fill="#F0FFF4" stroke="#86EFAC" stroke-width="1.5"/>
         <text x="271" y="96" text-anchor="middle" font-size="18" font-family="sans-serif">🧾</text>
-        <text x="271" y="112" text-anchor="middle" font-size="9" fill="#1C1C2E" font-family="sans-serif" font-weight="600">経費</text>
+        <text x="271" y="112" text-anchor="middle" font-size="9" fill="#1C1C2E" font-family="sans-serif" font-weight="600">立替精算</text>
         <!-- File widget -->
         <rect x="170" y="138" width="62" height="62" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.5"/>
         <text x="201" y="166" text-anchor="middle" font-size="18" font-family="sans-serif">📁</text>
@@ -410,12 +410,12 @@ tr:hover td{background:var(--gold-bg)}
       <div class="checklist-title">確認項目</div>
       <ul class="check-list">
         <li>「週報」ウィジェットをタップすると <code>/bulletin</code>（週報一覧）へ遷移する</li>
-        <li>「経費」ウィジェットをタップすると iframe オーバーレイが開く</li>
-        <li>「ファイル」ウィジェットをタップすると iframe オーバーレイが開く</li>
+        <li>「立替精算」ウィジェットをタップすると iframe オーバーレイが開く（900px 以上では新規タブで開く）</li>
+        <li>「ファイル」ウィジェットをタップすると iframe オーバーレイが開く（900px 以上では新規タブで開く）</li>
         <li>iframe 表示にはタイトル・戻るボタン・新しいタブで開くボタンのヘッダーが付く</li>
         <li>iframe は戻るボタン、画面左端からの右スワイプ、Escape キー、ブラウザ / Android の戻る操作で閉じられる（iframe 内でページを移動した後でも戻るボタン 1 回で閉じる）</li>
         <li>存在しない URL を開くと「ページが見つかりません」とホームに戻るボタンが表示される</li>
-        <li>タブバーが画面下部に常時表示されている</li>
+        <li>タブバーが画面下部に表示されている（900px 以上では左サイドバー）</li>
         <li>「教会」タブがアクティブ（ゴールド色）になっている</li>
         <li>「設定」タブをタップすると設定画面へ遷移する</li>
         <li>セーフエリア（iPhone ノッチ・ホームインジケーター）を侵食していない</li>
@@ -431,7 +431,7 @@ tr:hover td{background:var(--gold-bg)}
       <span class="url">/bulletin</span>
       <span class="badge all">全員</span>
     </div>
-    <p class="page-desc">礼拝プログラム（週報）の一覧。年月セレクターで表示月を切り替え、各日曜日のカードを表示します。</p>
+    <p class="page-desc">礼拝プログラム（週報）の一覧。年月セレクターで表示月を切り替え、作成済みの週報と次の日曜日のカードを表示します。</p>
 
     <div class="checklist">
       <div class="checklist-title">確認項目</div>
@@ -505,10 +505,9 @@ tr:hover td{background:var(--gold-bg)}
     <div class="checklist">
       <div class="checklist-title">確認項目（管理者のみ）</div>
       <ul class="check-list">
-        <li>「メンバー管理」リンクが表示され、タップすると <code>/admin/members</code> へ遷移する</li>
-        <li>「週報テンプレート設定」リンクが表示され、タップすると <code>/admin/bulletin-template</code> へ遷移する</li>
-        <li>管理画面はタブバーの外側にあり、サイドバー付きの専用レイアウト（AdminLayout）で表示される</li>
-        <li>メンバーロールでログインした場合、これらのリンクは表示されない</li>
+        <li>「管理画面」リンクが表示され、タップすると <code>/admin/members</code>（メンバー管理）が開く</li>
+        <li>管理画面は専用レイアウト（900px 以上はサイドバー、未満は上部の切り替えボタン）で表示され、「メンバー管理」と「週報テンプレート」を切り替えられる</li>
+        <li>メンバーロールでログインした場合、「管理画面」リンクは表示されない</li>
       </ul>
     </div>
   </div>
@@ -526,12 +525,12 @@ tr:hover td{background:var(--gold-bg)}
       <div class="checklist-title">確認項目</div>
       <ul class="check-list">
         <li>メンバー一覧がテーブル形式で表示される</li>
-        <li>各行に名前・ロール（Admin/Member）・LINE連携状態・アクティブ状態が表示される</li>
-        <li>「メンバーを追加」ボタンをタップするとフォームダイアログが開く</li>
+        <li>各行に名前・ロール（管理者 / メンバー）・LINE連携状態が表示される（無効なメンバーは LINE連携状態の代わりに、名前の横に「無効」バッジが付く）</li>
+        <li>「メンバー追加」ボタンをタップするとフォームダイアログが開く</li>
         <li class="sub">名前・ロールを入力して保存するとメンバーが追加される</li>
         <li class="sub">追加後、一覧に新しい行が表示される</li>
         <li>各行の「編集」ボタンで名前・ロール変更ダイアログが開く</li>
-        <li>招待トークン未使用のメンバーに「招待リンクをコピー」ボタンが表示され、タップするとクリップボードに招待URLがコピーされる</li>
+        <li>招待トークン未使用のメンバーに「招待リンク」ボタンが表示され、タップするとクリップボードに招待URLがコピーされる</li>
         <li>LINE 連携済みメンバーに「再招待」ボタンが表示され、タップすると連携リセット＋新トークン発行される</li>
         <li>「無効化」ボタンで該当メンバーが非アクティブになる（自分自身は無効化できない）</li>
         <li>無効化したメンバーの「有効に戻す」ボタンで再びアクティブになる</li>
@@ -582,7 +581,7 @@ tr:hover td{background:var(--gold-bg)}
         <li>「保存」ボタンをタップするとサーバーにテンプレートが保存される</li>
         <li>保存後に新しく作成した週報に変更が反映されている</li>
         <li>保存しても説教者などの「役割で絞り込む」設定が消えない</li>
-        <li>既存の週報詳細は変更されない（テンプレートは新規作成時のみ参照）</li>
+        <li>既存の週報のセクション・見出し・礼拝プログラムの項目・入力済みの値は変わらない（奉仕の役割、集会、財務項目、祈りの曜日の入力欄と、進捗の計算は現在のテンプレートに従う）</li>
       </ul>
     </div>
   </div>
@@ -665,7 +664,7 @@ tr:hover td{background:var(--gold-bg)}
       <line x1="110" y1="65" x2="140" y2="65" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#ar4)"/>
 
       <rect x="140" y="20" width="110" height="90" rx="8" fill="#F5F3FF" stroke="#A78BFA" stroke-width="1.5"/>
-      <text x="195" y="50" text-anchor="middle" font-size="11" fill="#7C3AED" font-family="sans-serif" font-weight="600">週報フォーム</text>
+      <text x="195" y="50" text-anchor="middle" font-size="11" fill="#7C3AED" font-family="sans-serif" font-weight="600">週報を生成</text>
       <text x="195" y="66" text-anchor="middle" font-size="10" fill="#1C1C2E" font-family="sans-serif">テンプレートから</text>
       <text x="195" y="80" text-anchor="middle" font-size="10" fill="#1C1C2E" font-family="sans-serif">セクション生成</text>
       <text x="195" y="98" text-anchor="middle" font-size="10" fill="#6B7280" font-family="sans-serif">各自が入力・保存</text>
@@ -707,7 +706,7 @@ tr:hover td{background:var(--gold-bg)}
     <div class="sec-card">
       <div class="sc-type">announcements</div>
       <div class="sc-name">お知らせ</div>
-      <div class="sc-desc">複数項目のお知らせ（サブヘッディング付き）</div>
+      <div class="sc-desc">複数項目のお知らせ</div>
       <div class="sc-count">進捗カウント対象 ✓</div>
     </div>
     <div class="sec-card">
@@ -873,7 +872,7 @@ tr:hover td{background:var(--gold-bg)}
       <tr><td>GET</td><td><code>/api/members</code></td><td>メンバー一覧（簡易）</td><td>全員</td></tr>
       <tr><td>GET</td><td><code>/api/bulletin</code></td><td>週報一覧</td><td>全員</td></tr>
       <tr><td>POST</td><td><code>/api/bulletin</code></td><td>週報作成</td><td>全員</td></tr>
-      <tr><td>POST</td><td><code>/api/bulletin/generate</code></td><td>テンプレートから次の日曜日分を生成</td><td>全員</td></tr>
+      <tr><td>POST</td><td><code>/api/bulletin/generate</code></td><td>テンプレートから指定日（省略時は次の日曜日）の週報を生成</td><td>全員</td></tr>
       <tr><td>GET</td><td><code>/api/bulletin/:id</code></td><td>週報詳細</td><td>全員</td></tr>
       <tr><td>PUT</td><td><code>/api/bulletin/:id</code></td><td>週報更新</td><td>全員</td></tr>
       <tr><td>DELETE</td><td><code>/api/bulletin/:id</code></td><td>週報削除</td><td>全員</td></tr>

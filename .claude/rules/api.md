@@ -10,7 +10,7 @@ paths:
 ## Server structure
 
 - Route definitions: `server/routes/<resource>.ts` (one file per resource)
-- Route registration: add `.route("/api/<resource>", resourceRoute)` in `server/index.ts`
+- Route registration: add `.route("/<resource>", resourceRoute)` in `server/index.ts` (the app already has `basePath("/api")`)
 - Middleware: `server/middleware/<name>.ts`
 - Type definitions: manage `Bindings` and `Variables` centrally in `server/types.ts` as `AppEnv`
 - Worker entry: re-export Hono app from `worker/index.ts`
@@ -56,6 +56,6 @@ See `.claude/rules/testing.md` for test targets, structure, and utilities.
 
 ## FK constraints
 
-Foreign key constraints exist (`bulletins.created_by` → `users.id`).
+Foreign key constraints exist (`bulletins.created_by` / `updated_by` → `users.id`).
 In DEV_AUTH mode, `getOrCreateDevUser()` in `middleware/auth.ts` automatically
 creates a dev user, satisfying FK constraints.
