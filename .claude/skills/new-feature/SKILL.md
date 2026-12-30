@@ -18,10 +18,8 @@ conventions — do not re-explain those conventions here.
 Confirm with the user: feature name, the DB fields it needs, and whether it
 needs a new page/route or only an API. Stop and ask if any of these is unclear.
 
-A whole new feature is usually Large in CLAUDE.md's "Subagents" tiers, so before
-step 1 propose driving it with `/goal`, with a completion condition that requires
-`reviewer` and `tester` (plus `security-reviewer` if it touches admin routes or
-auth) to pass.
+A whole new feature is usually a long task, so before step 1 propose planning it
+with `/brief`.
 
 ## 1. Spec
 
@@ -71,6 +69,5 @@ bulletin widget spans 2).
 
 ## 8. Verify
 
-Run `pnpm check && pnpm test`, then run `reviewer` and `tester` in parallel
-(plus `security-reviewer` if it touches admin routes or auth) and address their
-findings before reporting the feature as done.
+Follow `.claude/rules/workflow.md`: run the checks and the `reviewer` agent, and
+resolve its blocking findings before reporting the feature as done.
