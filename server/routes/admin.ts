@@ -212,6 +212,11 @@ adminRoute.post("/members/:id/reinvite", async (c) => {
     return c.json({ error: "Member not found" }, 404);
   }
 
+  // Unlinking ends the member's sessions, so an admin would lock themselves out
+  if (c.get("user").id === id) {
+    return c.json({ error: "Cannot reinvite yourself" }, 400);
+  }
+
   const newToken = crypto.randomUUID();
 
   await db

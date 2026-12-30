@@ -85,11 +85,16 @@ export function Management() {
       } else {
         await createMember(payload);
       }
-      setDialogOpen(false);
-      await refetch();
+    } catch {
+      // The dialog stays open so the input isn't lost
+      showToast(t("common.error"), "error");
+      return;
     } finally {
       setSubmitting(false);
     }
+    // Outside the try: a failed reload must not look like a failed save
+    setDialogOpen(false);
+    await refetch();
   }
 
   function handleDeactivate(member: AdminMember) {
@@ -282,7 +287,11 @@ export function Management() {
                                 {t("management.inviteLink")}
                               </button>
                             </Show>
-                            <Show when={member.lineUserId}>
+                            <Show
+                              when={
+                                member.lineUserId && member.id !== user().id
+                              }
+                            >
                               <button
                                 type="button"
                                 class={styles.actionButton}

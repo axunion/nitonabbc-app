@@ -30,30 +30,36 @@ export async function createMember(payload: {
   role: "admin" | "member";
   serviceRoles: string[];
 }): Promise<void> {
-  await fetch("/api/admin/members", {
+  const res = await fetch("/api/admin/members", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
+  if (!res.ok) throw new Error("Failed to create member");
 }
 
 export async function updateMember(
   id: number,
   payload: { name: string; role: "admin" | "member"; serviceRoles: string[] },
 ): Promise<void> {
-  await fetch(`/api/admin/members/${id}`, {
+  const res = await fetch(`/api/admin/members/${id}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
+  if (!res.ok) throw new Error("Failed to update member");
 }
 
 export async function deactivateMember(id: number): Promise<void> {
-  await fetch(`/api/admin/members/${id}`, { method: "DELETE" });
+  const res = await fetch(`/api/admin/members/${id}`, { method: "DELETE" });
+  if (!res.ok) throw new Error("Failed to deactivate member");
 }
 
 export async function reinviteMember(id: number): Promise<void> {
-  await fetch(`/api/admin/members/${id}/reinvite`, { method: "POST" });
+  const res = await fetch(`/api/admin/members/${id}/reinvite`, {
+    method: "POST",
+  });
+  if (!res.ok) throw new Error("Failed to reinvite member");
 }
 
 export async function reactivateMember(id: number): Promise<void> {

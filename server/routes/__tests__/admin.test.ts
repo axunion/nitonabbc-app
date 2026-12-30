@@ -491,6 +491,26 @@ describe("POST /api/admin/members/:id/reinvite", () => {
     expect(res.status).toBe(404);
   });
 
+  it("returns 400 and keeps the LINE link when trying to reinvite self", async () => {
+    const { admin, env } = await seedAdminAndEnv();
+    const res = await testApp.request(
+      `http://localhost/api/admin/members/${admin.id}/reinvite`,
+      { method: "POST", headers: adminHeaders },
+      env,
+    );
+    expect(res.status).toBe(400);
+    const json = await res.json();
+    expect(json).toMatchObject({ error: "Cannot reinvite yourself" });
+    const row = await db.query.users.findFirst({
+      where: eq(schema.users.id, admin.id),
+    });
+    expect(row).toMatchObject({
+      lineUserId: "U_admin",
+      inviteToken: "admin_token",
+      inviteUsed: true,
+    });
+  });
+
   it("resets LINE link and generates new invite token", async () => {
     const { env } = await seedAdminAndEnv();
     const [target] = await db
