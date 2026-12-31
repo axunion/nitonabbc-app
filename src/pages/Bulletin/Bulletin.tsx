@@ -99,9 +99,15 @@ export function Bulletin() {
   };
 
   const handleSectionSave = async () => {
+    const savedId = editingSectionId();
     const result = await form.save();
     if (result.ok) {
-      setEditingSectionId(null);
+      // Stay open if the user typed more or moved to another section meanwhile.
+      // isDirty() reads signals that save() has just written, so apply them first.
+      flush();
+      if (editingSectionId() === savedId && !form.isDirty()) {
+        discardEdits();
+      }
       try {
         await form.reload();
       } catch {

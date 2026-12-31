@@ -77,19 +77,32 @@ export function useBulletinForm() {
 
   const loadedSections = () => normalizeSections(existing().sections);
   const serviceDate = () => existing().serviceDate;
-  // Follows the server copy; local edits overwrite it until the next (re)load
-  const [sections, setSections] = createSignal<SectionData[]>(() =>
-    loadedSections(),
+  // Unsaved edits by section id, kept apart from the server copy so that a
+  // (re)load finishing while the user types can't overwrite them. Section ids
+  // repeat across bulletins, so another bulletin starts empty.
+  const [edits, setEdits] = createSignal<Record<string, SectionData>>(() => {
+    void params.id;
+    return {};
+  });
+  const sections = createMemo(() =>
+    loadedSections().map((s) => edits()[s.id] ?? s),
   );
   const [submitting, setSubmitting] = createSignal(false);
+  // Bumped by each reload and save, so a slow older response can be told apart
+  let serverRevision = 0;
 
-  /** Replaces local state with the server copy. Rejects when it can't be fetched. */
+  /** Takes over the server copy, keeping unsaved edits. Rejects when it can't be fetched. */
   async function reload() {
-    setExisting(await fetchBulletin(params.id));
+    const id = params.id;
+    const revision = ++serverRevision;
+    const data = await fetchBulletin(id);
+    // Older than a later save or reload, or for a bulletin no longer shown
+    if (revision !== serverRevision || id !== params.id) return;
+    setExisting(data);
   }
 
   function resetToExisting() {
-    setSections(loadedSections());
+    setEdits({});
   }
 
   /** True when the sections differ from what was last loaded from the server. Computed on demand by the leave guards. */
@@ -101,9 +114,11 @@ export function useBulletinForm() {
     sectionId: string,
     updater: (s: SectionData) => SectionData,
   ) {
-    setSections((prev) =>
-      prev.map((s) => (s.id === sectionId ? updater(s) : s)),
-    );
+    setEdits((prev) => {
+      const current =
+        prev[sectionId] ?? loadedSections().find((s) => s.id === sectionId);
+      return current ? { ...prev, [sectionId]: updater(current) } : prev;
+    });
   }
 
   function updateWorshipItem(
@@ -351,10 +366,20 @@ export function useBulletinForm() {
   async function save(): Promise<{ ok: boolean }> {
     setSubmitting(true);
     const saved = sections();
-    const result = await updateBulletin(params.id, { sections: saved });
+    const id = params.id;
+    const result = await updateBulletin(id, { sections: saved });
     // The saved sections are the new baseline even if the following reload
     // fails; otherwise the next reset would bring the old ones back
-    if (result.ok) setExisting((prev) => ({ ...prev, sections: saved }));
+    if (result.ok && id === params.id) {
+      serverRevision++;
+      setExisting((prev) => ({ ...prev, sections: saved }));
+      // Keep only what was typed while the request was running
+      setEdits((prev) =>
+        Object.fromEntries(
+          Object.entries(prev).filter(([, s]) => !saved.includes(s)),
+        ),
+      );
+    }
     setSubmitting(false);
     return { ok: result.ok };
   }
