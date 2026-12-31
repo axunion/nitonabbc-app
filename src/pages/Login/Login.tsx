@@ -37,7 +37,8 @@ export function Login() {
       <div class={styles.card}>
         <h1 class={styles.title}>{t("common.churchName")}</h1>
         <p class={styles.subtitle}>{t("login.subtitle")}</p>
-        <a href="/api/auth/login" class={styles.lineButton}>
+        {/* rel="external" keeps the router from handling this server route */}
+        <a href="/api/auth/login" rel="external" class={styles.lineButton}>
           <svg
             class={styles.lineLogo}
             xmlns="http://www.w3.org/2000/svg"

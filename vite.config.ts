@@ -33,6 +33,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
+        // Login and invite links navigate to the server, not to the SPA
+        navigateFallbackDenylist: [/^\/api\//],
       },
     }),
   ],
