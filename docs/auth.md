@@ -66,10 +66,10 @@
 
 | 環境 | デプロイ方法 | 用途 |
 |------|------------|------|
-| Local | `pnpm dev`（D1/KV は `.wrangler/state` のローカルシミュレーション） | 開発・検証 |
+| Local | `pnpm dev`（D1/KV は `.cloudflare/state` のローカルシミュレーション） | 開発・検証 |
 | Production | `main` で `deploy.yml` を手動実行 | 本番 |
 
-- リモートの Preview 環境は置かない。`wrangler.jsonc` の D1/KV は本番の 1 組だけなので、デプロイしたものはすべて本番データを使う
+- リモートの Preview 環境は置かない。`cloudflare.config.ts` のリモート用 D1/KV は本番の 1 組だけなので、デプロイしたものはすべて本番データを使う
 - LINE Login のコールバックURLは本番ドメインで設定する（`DEV_AUTH` を切ってローカルで実際の LINE ログインを試す場合は、ローカルのコールバック URL も LINE チャネルに登録する）
 
 ## LINE Login 設定
@@ -108,11 +108,11 @@
 | `server/middleware/auth.ts` | セッション検証ミドルウェア（`DEV_AUTH` バイパス・`is_active` と LINE 連携のチェック含む） |
 | `server/routes/auth.ts` | 認証エンドポイント実装（callback で招待フロー分岐含む） |
 | `server/routes/invite.ts` | 招待トークン検証・LINE認証リダイレクト |
-| `src/store/auth.ts` | `/api/auth/me` を `createResource` で取得する認証ストア |
+| `src/store/auth.ts` | `/api/auth/me` を`createResource` で取得する認証ストア |
 | `src/store/AuthContext.tsx` | `AuthProvider` と `useAuth()` フック（コンポーネントが利用） |
 | `src/pages/Login/` | ログイン画面（LINE ボタン、`?error=` クエリパラメータを読み取りトースト表示） |
 | `server/db/schema.ts` | D1 users テーブル定義（Drizzle スキーマ）（`invite_token NOT NULL UNIQUE`, `invite_used`, `is_active` 含む） |
-| `wrangler.jsonc` | D1（`DB`）・KV（`SESSION_KV`）バインディング設定 |
+| `cloudflare.config.ts` | D1（`DB`）・KV（`SESSION_KV`）バインディングと環境変数の宣言（`DEV_AUTH` は development モードでのみ宣言） |
 
 ### ローカル開発用ダミーユーザー
 

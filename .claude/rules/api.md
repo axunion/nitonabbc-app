@@ -14,7 +14,7 @@ paths:
 - Middleware: `server/middleware/<name>.ts`
 - Type definitions: manage `Bindings` and `Variables` centrally in `server/types.ts` as `AppEnv`
 - Worker entry: re-export Hono app from `worker/index.ts`
-- Type checking: `tsconfig.server.json` (uses `@cloudflare/workers-types`)
+- Type checking: `tsconfig.server.json` (uses the types `pnpm types` generates from `cloudflare.config.ts` into `.cloudflare/types`)
 
 ## DB access
 
@@ -29,12 +29,12 @@ paths:
 - Schema definition: `server/db/schema.ts` is the single source of truth
 - Shared bulletin types: `server/db/types.ts` (`SectionData`, `SectionTemplate`, `WorshipItemData`, etc.)
 - Generate migration: `pnpm db:generate` (`drizzle-kit generate` → new SQL under `drizzle/`)
-- Migration output: `drizzle/` directory (committed; applied by wrangler)
+- Migration output: `drizzle/` directory (committed; applied by `cf`)
 - Apply local: `pnpm db:migrate:local`
 - Reset local DB (wipe D1 + re-apply all migrations): `pnpm db:reset`
 - Seed local DB with sample data: `pnpm db:seed`
 - Reset + seed in one step: `pnpm db:fresh`
-- Production migrations run via GitHub Actions only — never apply `--remote` locally
+- Production migrations run via GitHub Actions only — never run `cf d1 migrations apply` without `--local`
 
 ## Response conventions
 
@@ -45,7 +45,7 @@ paths:
 ## Cloudflare Workers environment
 
 - Node.js APIs are not available (`fs`, `path`, etc.)
-- Access env vars and bindings via `c.env`
+- Access env vars and bindings via `c.env`; only those declared under `env` in `cloudflare.config.ts` reach the Worker, `.dev.vars` entries included
 - D1 binding: `DB` · KV binding: `SESSION_KV`
 - Session: `session:{uuid}` → `{ userId, lineUserId, role }` JSON
 - OAuth state: `oauth_state:{uuid}` → `"1"` or `{ inviteToken: "..." }` JSON

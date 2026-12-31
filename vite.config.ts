@@ -38,10 +38,6 @@ export default defineConfig({
   ],
   css: {
     transformer: "lightningcss",
-    lightningcss: {},
-  },
-  build: {
-    cssMinify: "lightningcss",
   },
   resolve: {
     alias: {

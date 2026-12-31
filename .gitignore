@@ -12,6 +12,7 @@ dist
 dist-ssr
 *.local
 .dev.vars
+.cloudflare
 .wrangler
 
 # Editor directories and files

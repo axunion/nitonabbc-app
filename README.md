@@ -20,6 +20,7 @@ pnpm dev                         # Vite + workerd at http://localhost:5173
 | Command | Description |
 |---------|-------------|
 | `pnpm dev` | Dev server (Vite HMR + workerd) |
+| `pnpm serve` | Build in development mode and preview the result locally |
 | `pnpm build` | Type-check and build for production |
 | `pnpm check` | Biome lint/format + TypeScript check |
 | `pnpm test` | Run tests (Vitest: server routes/middleware + design token sync) |
@@ -29,4 +30,6 @@ pnpm dev                         # Vite + workerd at http://localhost:5173
 
 ## Deployment
 
-Production is the only deployed environment, deployed by manually dispatching the `Deploy` GitHub Actions workflow on `main`; all other verification happens locally. Never run `wrangler deploy` or remote D1 migrations locally — see the Safety section in `CLAUDE.md`.
+Production is the only deployed environment, deployed by manually dispatching the `Deploy` GitHub Actions workflow on `main`; all other verification happens locally. Never run `cf deploy` or remote D1 migrations locally — see the Safety section in `CLAUDE.md`.
+
+The workflow finds the production D1 database by its name, `nitonabbc-db`, so it must exist before the first run. LINE login needs the Worker secrets `LINE_CHANNEL_ID` and `LINE_CHANNEL_SECRET`.
