@@ -1,10 +1,10 @@
-import { useNavigate } from "@solidjs/router";
 import {
   FileText,
   FolderOpen,
   PictureInPicture2,
   ReceiptText,
-} from "lucide-solid";
+} from "@lucide/solid";
+import { useNavigate } from "@solidjs/router";
 import { createSignal } from "solid-js";
 import { Header } from "@/components/Header";
 import { IframeViewer } from "@/components/IframeViewer";

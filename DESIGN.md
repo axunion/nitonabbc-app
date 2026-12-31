@@ -478,7 +478,7 @@ minus padding where shapes nest).
 - **Toast**: admin surfaces with `group-radius`; an iOS banner that drops in
   at the top center below 900px, a top-right notification that slides in from
   the right at ≥900px.
-- **Icons**: lucide-solid, `stroke-width={1.5}`, color from `currentColor`.
+- **Icons**: @lucide/solid, `stroke-width={1.5}`, color from `currentColor`.
   The components size them per platform in CSS: tab bar 24px, macOS sidebar
   and list rows `row-icon-size` (16px), back button `bar-icon-size` (24 / 18px), dashboard widget 24px, external-link badge 12px. No
   background box, except the dashboard widget's circular wrapper.

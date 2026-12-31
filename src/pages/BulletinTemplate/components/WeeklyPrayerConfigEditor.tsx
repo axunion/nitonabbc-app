@@ -1,4 +1,4 @@
-import { Index } from "solid-js";
+import { For } from "solid-js";
 import { useLocale } from "@/store/LocaleContext.tsx";
 import type {
   WeeklyPrayerDay,
@@ -24,7 +24,7 @@ export function WeeklyPrayerConfigEditor(props: Props) {
 
   return (
     <div class={styles.fieldsSection}>
-      <Index each={props.section.config.days}>
+      <For each={props.section.config.days} keyed={false}>
         {(day) => (
           <div class={styles.dayGroup}>
             <span class={styles.dayGroupLabel}>{day().label}</span>
@@ -36,7 +36,7 @@ export function WeeklyPrayerConfigEditor(props: Props) {
             />
           </div>
         )}
-      </Index>
+      </For>
     </div>
   );
 }

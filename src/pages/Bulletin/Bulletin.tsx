@@ -1,12 +1,13 @@
+import { CalendarDays, Pencil, Plus, Trash2 } from "@lucide/solid";
 import { useBeforeLeave, useNavigate, useParams } from "@solidjs/router";
-import { CalendarDays, Pencil, Plus, Trash2 } from "lucide-solid";
 import {
   createMemo,
   createSignal,
+  Errored,
   For,
-  Index,
-  onCleanup,
-  onMount,
+  flush,
+  Loading,
+  onSettled,
   Show,
 } from "solid-js";
 import { deleteBulletin, updateBulletin } from "@/api/bulletin.ts";
@@ -33,9 +34,11 @@ export function Bulletin() {
   const { t, locale } = useLocale();
   const mq = window.matchMedia("(min-width: 900px)");
   const [isDesktop, setIsDesktop] = createSignal(mq.matches);
-  const onMqChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
-  mq.addEventListener("change", onMqChange);
-  onCleanup(() => mq.removeEventListener("change", onMqChange));
+  onSettled(() => {
+    const onMqChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    mq.addEventListener("change", onMqChange);
+    return () => mq.removeEventListener("change", onMqChange);
+  });
 
   // Which section (if any) is open for editing
   const [editingSectionId, setEditingSectionId] = createSignal<string | null>(
@@ -77,11 +80,13 @@ export function Bulletin() {
     });
   });
 
-  const onBeforeUnload = (e: BeforeUnloadEvent) => {
-    if (hasUnsavedEdits()) e.preventDefault();
-  };
-  onMount(() => window.addEventListener("beforeunload", onBeforeUnload));
-  onCleanup(() => window.removeEventListener("beforeunload", onBeforeUnload));
+  onSettled(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (hasUnsavedEdits()) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  });
 
   const handleSectionEdit = (sectionId: string) => {
     guardUnsaved(() => {
@@ -141,13 +146,15 @@ export function Bulletin() {
       // Keep the dialog open so the user can retry
       throw new Error("delete failed");
     }
-    // Drop unsaved edits only now, so the leave guard does not prompt for them
+    // Drop unsaved edits only now, so the leave guard does not prompt for them.
+    // The guard reads signals during navigate(), so apply the writes first.
     discardEdits();
+    flush();
     showToast(t("bulletin.deleted"));
     navigate("/bulletin");
   };
 
-  const template = () => form.template() ?? [];
+  const { template } = form;
 
   const visibleTocSections = createMemo(() =>
     form
@@ -162,232 +169,240 @@ export function Bulletin() {
     <>
       <Header title={t("bulletin.title")} backTo="/bulletin" />
       <div class={styles.container}>
-        <Show
-          when={form.initialized()}
-          fallback={<p class={styles.loading}>{t("common.loading")}</p>}
-        >
-          <form onSubmit={(e) => e.preventDefault()} class={styles.form}>
-            <div class={styles.layoutGrid}>
-              <Show when={isDesktop()}>
-                <nav class={styles.toc} aria-label={t("bulletinForm.tocLabel")}>
-                  <For each={visibleTocSections()}>
-                    {(section) => (
-                      <button
-                        type="button"
-                        class={styles.tocLink}
-                        onClick={() => {
-                          document
-                            .getElementById(sectionAnchorId(section.id))
-                            ?.scrollIntoView({ behavior: "smooth" });
-                        }}
-                      >
-                        {section.label ?? "…"}
-                      </button>
-                    )}
-                  </For>
-                </nav>
-              </Show>
-
-              <div class={styles.formBody}>
-                <Show
-                  when={dateDraft() !== null}
-                  fallback={
-                    <div class={styles.titleRow}>
-                      <h1 class={styles.title}>
-                        {formatDate(form.serviceDate(), locale())}
-                      </h1>
-                      <div class={styles.titleActions}>
+        <Errored fallback={<p class={styles.loading}>{t("common.error")}</p>}>
+          <Loading
+            fallback={<p class={styles.loading}>{t("common.loading")}</p>}
+          >
+            <form onSubmit={(e) => e.preventDefault()} class={styles.form}>
+              <div class={styles.layoutGrid}>
+                <Show when={isDesktop()}>
+                  <nav
+                    class={styles.toc}
+                    aria-label={t("bulletinForm.tocLabel")}
+                  >
+                    <For each={visibleTocSections()}>
+                      {(section) => (
                         <button
                           type="button"
-                          class={styles.iconButton}
-                          onClick={openDateEditor}
-                          aria-label={t("bulletin.changeDate")}
-                          title={t("bulletin.changeDate")}
+                          class={styles.tocLink}
+                          onClick={() => {
+                            document
+                              .getElementById(sectionAnchorId(section.id))
+                              ?.scrollIntoView({ behavior: "smooth" });
+                          }}
                         >
-                          <CalendarDays size={16} stroke-width={1.5} />
+                          {section.label ?? "…"}
+                        </button>
+                      )}
+                    </For>
+                  </nav>
+                </Show>
+
+                <div class={styles.formBody}>
+                  <Show
+                    when={dateDraft() !== null}
+                    fallback={
+                      <div class={styles.titleRow}>
+                        <h1 class={styles.title}>
+                          {formatDate(form.serviceDate(), locale())}
+                        </h1>
+                        <div class={styles.titleActions}>
+                          <button
+                            type="button"
+                            class={styles.iconButton}
+                            onClick={openDateEditor}
+                            aria-label={t("bulletin.changeDate")}
+                            title={t("bulletin.changeDate")}
+                          >
+                            <CalendarDays size={16} stroke-width={1.5} />
+                          </button>
+                          <button
+                            type="button"
+                            class={styles.iconButton}
+                            onClick={() => setConfirmDelete(true)}
+                            aria-label={t("bulletin.delete")}
+                            title={t("bulletin.delete")}
+                          >
+                            <Trash2 size={16} stroke-width={1.5} />
+                          </button>
+                        </div>
+                      </div>
+                    }
+                  >
+                    <div class={styles.dateEditor}>
+                      <label for="service-date" class={editorStyles.fieldLabel}>
+                        {t("bulletinForm.serviceDate")}
+                      </label>
+                      <input
+                        id="service-date"
+                        type="date"
+                        class={editorStyles.input}
+                        value={dateDraft() ?? ""}
+                        onInput={(e) => setDateDraft(e.currentTarget.value)}
+                      />
+                      <div class={styles.sectionActions}>
+                        <button
+                          type="button"
+                          class={styles.cancelButton}
+                          onClick={() => setDateDraft(null)}
+                        >
+                          {t("common.cancel")}
                         </button>
                         <button
                           type="button"
-                          class={styles.iconButton}
-                          onClick={() => setConfirmDelete(true)}
-                          aria-label={t("bulletin.delete")}
-                          title={t("bulletin.delete")}
+                          class={styles.submitButton}
+                          disabled={!dateDraft() || savingDate()}
+                          onClick={handleDateSave}
                         >
-                          <Trash2 size={16} stroke-width={1.5} />
+                          {t("common.save")}
                         </button>
                       </div>
                     </div>
-                  }
-                >
-                  <div class={styles.dateEditor}>
-                    <label for="service-date" class={editorStyles.fieldLabel}>
-                      {t("bulletinForm.serviceDate")}
-                    </label>
-                    <input
-                      id="service-date"
-                      type="date"
-                      class={editorStyles.input}
-                      value={dateDraft() ?? ""}
-                      onInput={(e) => setDateDraft(e.currentTarget.value)}
-                    />
-                    <div class={styles.sectionActions}>
-                      <button
-                        type="button"
-                        class={styles.cancelButton}
-                        onClick={() => setDateDraft(null)}
-                      >
-                        {t("common.cancel")}
-                      </button>
-                      <button
-                        type="button"
-                        class={styles.submitButton}
-                        disabled={!dateDraft() || savingDate()}
-                        onClick={handleDateSave}
-                      >
-                        {t("common.save")}
-                      </button>
+                  </Show>
+
+                  <Show when={form.totalItems() > 0}>
+                    <div class={styles.progressRow}>
+                      <ProgressBar
+                        filled={form.filledItems()}
+                        total={form.totalItems()}
+                        label={t("bulletin.progressCount", {
+                          filled: String(form.filledItems()),
+                          total: String(form.totalItems()),
+                        })}
+                      />
                     </div>
-                  </div>
-                </Show>
+                  </Show>
 
-                <Show when={form.totalItems() > 0}>
-                  <div class={styles.progressRow}>
-                    <ProgressBar
-                      filled={form.filledItems()}
-                      total={form.totalItems()}
-                      label={t("bulletin.progressCount", {
-                        filled: String(form.filledItems()),
-                        total: String(form.totalItems()),
-                      })}
-                    />
-                  </div>
-                </Show>
+                  <div class={styles.sectionsGrid}>
+                    <For each={form.sections()} keyed={false}>
+                      {(section) => {
+                        const isEditing = () =>
+                          editingSectionId() === section().id;
+                        const hasContent = () =>
+                          hasSectionViewContent(section(), template());
 
-                <div class={styles.sectionsGrid}>
-                  <Index each={form.sections()}>
-                    {(section) => {
-                      const isEditing = () =>
-                        editingSectionId() === section().id;
-                      const hasContent = () =>
-                        hasSectionViewContent(section(), template());
-
-                      return (
-                        <Show
-                          when={isEditing()}
-                          fallback={
-                            <div id={sectionAnchorId(section().id)}>
-                              <Show
-                                when={hasContent()}
-                                fallback={
-                                  // Empty section: compact add placeholder
-                                  <button
-                                    type="button"
-                                    class={styles.emptySection}
-                                    onClick={() =>
-                                      handleSectionEdit(section().id)
-                                    }
-                                  >
-                                    <span class={styles.sectionTitle}>
-                                      {section().label}
-                                    </span>
-                                    <span class={styles.emptySectionIcon}>
-                                      <Plus size={14} stroke-width={1.5} />
-                                    </span>
-                                  </button>
-                                }
-                              >
-                                <div class={styles.filledSection}>
-                                  <SectionView
-                                    section={section()}
-                                    template={template()}
-                                    members={form.members()}
-                                  />
-                                  <button
-                                    type="button"
-                                    class={styles.sectionPencilBtn}
-                                    onClick={() =>
-                                      handleSectionEdit(section().id)
-                                    }
-                                    aria-label={t("common.edit")}
-                                  >
-                                    <Pencil size={12} stroke-width={1.5} />
-                                  </button>
-                                </div>
-                              </Show>
-                            </div>
-                          }
-                        >
-                          <fieldset
-                            id={sectionAnchorId(section().id)}
-                            class={styles.section}
+                        return (
+                          <Show
+                            when={isEditing()}
+                            fallback={
+                              <div id={sectionAnchorId(section().id)}>
+                                <Show
+                                  when={hasContent()}
+                                  fallback={
+                                    // Empty section: compact add placeholder
+                                    <button
+                                      type="button"
+                                      class={styles.emptySection}
+                                      onClick={() =>
+                                        handleSectionEdit(section().id)
+                                      }
+                                    >
+                                      <span class={styles.sectionTitle}>
+                                        {section().label}
+                                      </span>
+                                      <span class={styles.emptySectionIcon}>
+                                        <Plus size={14} stroke-width={1.5} />
+                                      </span>
+                                    </button>
+                                  }
+                                >
+                                  <div class={styles.filledSection}>
+                                    <SectionView
+                                      section={section()}
+                                      template={template()}
+                                      members={form.members()}
+                                    />
+                                    <button
+                                      type="button"
+                                      class={styles.sectionPencilBtn}
+                                      onClick={() =>
+                                        handleSectionEdit(section().id)
+                                      }
+                                      aria-label={t("common.edit")}
+                                    >
+                                      <Pencil size={12} stroke-width={1.5} />
+                                    </button>
+                                  </div>
+                                </Show>
+                              </div>
+                            }
                           >
-                            <legend class={styles.sectionTitle}>
-                              {section().label}
-                            </legend>
-                            <div class={styles.sectionBody}>
-                              <SectionEditor
-                                section={section()}
-                                template={template()}
-                                members={form.members()}
-                                onUpdateDetails={form.updateWorshipDetails}
-                                onUpdateFieldValue={
-                                  form.updateWorshipFieldValue
-                                }
-                                onAddAnnouncement={form.addAnnouncement}
-                                onRemoveAnnouncement={form.removeAnnouncement}
-                                onUpdateAnnouncement={form.updateAnnouncement}
-                                onUpdateAssignment={form.updateAssignment}
-                                onUpdateWeeklyVerse={form.updateWeeklyVerse}
-                                onUpdateMonthlySong={form.updateMonthlySong}
-                                onUpdateTextBlock={form.updateTextBlock}
-                                onUpdateWeeklyPrayer={form.updateWeeklyPrayer}
-                                onAddUpcomingEvent={form.addUpcomingEvent}
-                                onRemoveUpcomingEvent={form.removeUpcomingEvent}
-                                onUpdateUpcomingEvent={form.updateUpcomingEvent}
-                                onAddBirthday={form.addBirthday}
-                                onRemoveBirthday={form.removeBirthday}
-                                onUpdateBirthday={form.updateBirthday}
-                                onAddScriptureQuote={form.addScriptureQuote}
-                                onRemoveScriptureQuote={
-                                  form.removeScriptureQuote
-                                }
-                                onUpdateScriptureQuote={
-                                  form.updateScriptureQuote
-                                }
-                                onUpdateAttendance={form.updateAttendance}
-                                onUpdateServiceMeta={form.updateServiceMeta}
-                                onUpdateFinancialSummary={
-                                  form.updateFinancialSummary
-                                }
-                              />
-                            </div>
-                            <div class={styles.sectionActions}>
-                              <button
-                                type="button"
-                                class={styles.cancelButton}
-                                onClick={discardEdits}
-                              >
-                                {t("common.cancel")}
-                              </button>
-                              <button
-                                type="button"
-                                class={styles.submitButton}
-                                disabled={form.submitting()}
-                                onClick={handleSectionSave}
-                              >
-                                {t("common.save")}
-                              </button>
-                            </div>
-                          </fieldset>
-                        </Show>
-                      );
-                    }}
-                  </Index>
+                            <fieldset
+                              id={sectionAnchorId(section().id)}
+                              class={styles.section}
+                            >
+                              <legend class={styles.sectionTitle}>
+                                {section().label}
+                              </legend>
+                              <div class={styles.sectionBody}>
+                                <SectionEditor
+                                  section={section()}
+                                  template={template()}
+                                  members={form.members()}
+                                  onUpdateDetails={form.updateWorshipDetails}
+                                  onUpdateFieldValue={
+                                    form.updateWorshipFieldValue
+                                  }
+                                  onAddAnnouncement={form.addAnnouncement}
+                                  onRemoveAnnouncement={form.removeAnnouncement}
+                                  onUpdateAnnouncement={form.updateAnnouncement}
+                                  onUpdateAssignment={form.updateAssignment}
+                                  onUpdateWeeklyVerse={form.updateWeeklyVerse}
+                                  onUpdateMonthlySong={form.updateMonthlySong}
+                                  onUpdateTextBlock={form.updateTextBlock}
+                                  onUpdateWeeklyPrayer={form.updateWeeklyPrayer}
+                                  onAddUpcomingEvent={form.addUpcomingEvent}
+                                  onRemoveUpcomingEvent={
+                                    form.removeUpcomingEvent
+                                  }
+                                  onUpdateUpcomingEvent={
+                                    form.updateUpcomingEvent
+                                  }
+                                  onAddBirthday={form.addBirthday}
+                                  onRemoveBirthday={form.removeBirthday}
+                                  onUpdateBirthday={form.updateBirthday}
+                                  onAddScriptureQuote={form.addScriptureQuote}
+                                  onRemoveScriptureQuote={
+                                    form.removeScriptureQuote
+                                  }
+                                  onUpdateScriptureQuote={
+                                    form.updateScriptureQuote
+                                  }
+                                  onUpdateAttendance={form.updateAttendance}
+                                  onUpdateServiceMeta={form.updateServiceMeta}
+                                  onUpdateFinancialSummary={
+                                    form.updateFinancialSummary
+                                  }
+                                />
+                              </div>
+                              <div class={styles.sectionActions}>
+                                <button
+                                  type="button"
+                                  class={styles.cancelButton}
+                                  onClick={discardEdits}
+                                >
+                                  {t("common.cancel")}
+                                </button>
+                                <button
+                                  type="button"
+                                  class={styles.submitButton}
+                                  disabled={form.submitting()}
+                                  onClick={handleSectionSave}
+                                >
+                                  {t("common.save")}
+                                </button>
+                              </div>
+                            </fieldset>
+                          </Show>
+                        );
+                      }}
+                    </For>
+                  </div>
                 </div>
               </div>
-            </div>
-          </form>
-        </Show>
+            </form>
+          </Loading>
+        </Errored>
       </div>
 
       <ConfirmDialog
@@ -408,9 +423,7 @@ export function Bulletin() {
         onOpenChange={setConfirmDelete}
         title={t("bulletin.delete")}
         description={t("bulletin.confirmDelete", {
-          date: form.serviceDate()
-            ? formatDate(form.serviceDate(), locale())
-            : "",
+          date: formatDate(form.serviceDate(), locale()),
         })}
         confirmLabel={t("common.delete")}
         cancelLabel={t("common.cancel")}

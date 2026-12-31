@@ -58,8 +58,8 @@ If a command is denied, report the command and the error instead of working arou
 - A field added to a section template, worship item, or item field that the sanitizers in `server/routes/bulletinTemplate.ts` don't copy: they rebuild each object, so the field silently disappears on save or read.
 - A change to `isActive`, `inviteUsed`, `inviteToken`, or `lineUserId` that makes an old invite link usable again or invalidates a live one.
 - "Today" or a weekday computed from UTC: the Worker runs in UTC and the church in Japan, so early-morning JST falls on the previous day.
-- `<For>` over rows that contain inputs and whose objects are replaced on each keystroke: the row remounts and loses focus. Use `<Index>`.
-- An errored `createResource` read without checking `.error` (the read throws again), or an API failure that ends in a success toast or no message.
+- `<For>` over rows that contain inputs and whose objects are replaced on each keystroke: the row remounts and loses focus. Use `<For keyed={false}>`.
+- An async `createMemo` or `createSignal` that can reject and is read outside an `<Errored>` boundary (an uncaught error halts the whole app), or an API failure that ends in a success toast or no message.
 - `var(--…)` in changed CSS that no stylesheet defines, or an override of a `composes`d property that works only in one stylesheet order.
 
 ## Output

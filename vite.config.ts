@@ -1,8 +1,8 @@
 import { fileURLToPath, URL } from "node:url";
 import { cloudflare } from "@cloudflare/vite-plugin";
+import solid from "@solidjs/vite-plugin";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
-import solid from "vite-plugin-solid";
 
 export default defineConfig({
   plugins: [

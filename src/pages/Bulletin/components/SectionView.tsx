@@ -1,3 +1,4 @@
+import { Match, Switch } from "solid-js";
 import type {
   AnnouncementsSectionData,
   AnySection,
@@ -38,91 +39,80 @@ type Props = {
 };
 
 export function SectionView(props: Props) {
-  if (props.section.type === "worship-program") {
-    return (
-      <WorshipProgramView
-        section={props.section as WorshipProgramSectionData}
-        template={props.template}
-        members={props.members}
-      />
-    );
-  }
-  if (props.section.type === "announcements") {
-    return (
-      <AnnouncementsView section={props.section as AnnouncementsSectionData} />
-    );
-  }
-  if (props.section.type === "assignments") {
-    return (
-      <AssignmentsView
-        section={props.section as AssignmentsSectionData}
-        members={props.members}
-      />
-    );
-  }
-  if (props.section.type === "weekly-verse") {
-    return (
-      <WeeklyVerseView section={props.section as WeeklyVerseSectionData} />
-    );
-  }
-  if (props.section.type === "monthly-song") {
-    return (
-      <MonthlySongView section={props.section as MonthlySongSectionData} />
-    );
-  }
-  if (props.section.type === "text-block") {
-    return <TextBlockView section={props.section as TextBlockSectionData} />;
-  }
-  if (props.section.type === "weekly-prayer") {
-    const section = props.section as WeeklyPrayerSectionData;
-    const tmpl = findSectionTemplate(props.template, section.id);
-    const templateDays =
-      tmpl?.type === "weekly-prayer" && tmpl.config.days.length > 0
-        ? tmpl.config.days
-        : undefined;
-    return <WeeklyPrayerView section={section} templateDays={templateDays} />;
-  }
-  if (props.section.type === "upcoming-events") {
-    return (
-      <UpcomingEventsView
-        section={props.section as UpcomingEventsSectionData}
-      />
-    );
-  }
-  if (props.section.type === "birthdays") {
-    return <BirthdaysView section={props.section as BirthdaysSectionData} />;
-  }
-  if (props.section.type === "scripture-quotes") {
-    return (
-      <ScriptureQuotesView
-        section={props.section as ScriptureQuotesSectionData}
-      />
-    );
-  }
-  if (props.section.type === "attendance") {
-    return (
-      <AttendanceView
-        section={props.section as AttendanceSectionData}
-        template={props.template}
-      />
-    );
-  }
-  if (props.section.type === "service-meta") {
-    return (
-      <ServiceMetaView
-        section={props.section as ServiceMetaSectionData}
-        template={props.template}
-      />
-    );
-  }
-  if (props.section.type === "financial-summary") {
-    return (
-      <FinancialSummaryView
-        section={props.section as FinancialSummarySectionData}
-        template={props.template}
-      />
-    );
-  }
-  // Unknown section type: skip gracefully
-  return null;
+  const weeklyPrayerDays = () => {
+    const tmpl = findSectionTemplate(props.template, props.section.id);
+    return tmpl?.type === "weekly-prayer" && tmpl.config.days.length > 0
+      ? tmpl.config.days
+      : undefined;
+  };
+
+  // Unknown section types match nothing and are skipped
+  return (
+    <Switch>
+      <Match when={props.section.type === "worship-program"}>
+        <WorshipProgramView
+          section={props.section as WorshipProgramSectionData}
+          template={props.template}
+          members={props.members}
+        />
+      </Match>
+      <Match when={props.section.type === "announcements"}>
+        <AnnouncementsView
+          section={props.section as AnnouncementsSectionData}
+        />
+      </Match>
+      <Match when={props.section.type === "assignments"}>
+        <AssignmentsView
+          section={props.section as AssignmentsSectionData}
+          members={props.members}
+        />
+      </Match>
+      <Match when={props.section.type === "weekly-verse"}>
+        <WeeklyVerseView section={props.section as WeeklyVerseSectionData} />
+      </Match>
+      <Match when={props.section.type === "monthly-song"}>
+        <MonthlySongView section={props.section as MonthlySongSectionData} />
+      </Match>
+      <Match when={props.section.type === "text-block"}>
+        <TextBlockView section={props.section as TextBlockSectionData} />
+      </Match>
+      <Match when={props.section.type === "weekly-prayer"}>
+        <WeeklyPrayerView
+          section={props.section as WeeklyPrayerSectionData}
+          templateDays={weeklyPrayerDays()}
+        />
+      </Match>
+      <Match when={props.section.type === "upcoming-events"}>
+        <UpcomingEventsView
+          section={props.section as UpcomingEventsSectionData}
+        />
+      </Match>
+      <Match when={props.section.type === "birthdays"}>
+        <BirthdaysView section={props.section as BirthdaysSectionData} />
+      </Match>
+      <Match when={props.section.type === "scripture-quotes"}>
+        <ScriptureQuotesView
+          section={props.section as ScriptureQuotesSectionData}
+        />
+      </Match>
+      <Match when={props.section.type === "attendance"}>
+        <AttendanceView
+          section={props.section as AttendanceSectionData}
+          template={props.template}
+        />
+      </Match>
+      <Match when={props.section.type === "service-meta"}>
+        <ServiceMetaView
+          section={props.section as ServiceMetaSectionData}
+          template={props.template}
+        />
+      </Match>
+      <Match when={props.section.type === "financial-summary"}>
+        <FinancialSummaryView
+          section={props.section as FinancialSummarySectionData}
+          template={props.template}
+        />
+      </Match>
+    </Switch>
+  );
 }

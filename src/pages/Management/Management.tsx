@@ -8,8 +8,8 @@ import {
   RefreshCw,
   UserCheck,
   UserMinus,
-} from "lucide-solid";
-import { createResource, createSignal, For, Show } from "solid-js";
+} from "@lucide/solid";
+import { createSignal, Errored, For, Loading, Show } from "solid-js";
 import {
   type AdminMember,
   createMember,
@@ -38,7 +38,16 @@ export function Management() {
   const { user } = useAuth();
   const { t } = useLocale();
 
-  const [members, { refetch }] = createResource(fetchAdminMembers);
+  const [members, setMembers] = createSignal(() => fetchAdminMembers());
+
+  // Never rejects: a failed reload must not look like a failed save
+  async function refetch() {
+    try {
+      setMembers(await fetchAdminMembers());
+    } catch {
+      showToast(t("common.error"), "error");
+    }
+  }
 
   // Add/edit dialog state
   const [dialogOpen, setDialogOpen] = createSignal(false);
@@ -92,7 +101,6 @@ export function Management() {
     } finally {
       setSubmitting(false);
     }
-    // Outside the try: a failed reload must not look like a failed save
     setDialogOpen(false);
     await refetch();
   }
@@ -184,144 +192,145 @@ export function Management() {
         </button>
       </div>
 
-      <Show
-        when={!members.loading}
-        fallback={<p class={styles.loading}>{t("common.loading")}</p>}
-      >
-        <Show when={members()?.length}>
-          <div class={styles.tableWrap}>
-            <table class={styles.table}>
-              <thead>
-                <tr>
-                  <th class={styles.th}>{t("management.colName")}</th>
-                  <th class={styles.th}>{t("management.colRole")}</th>
-                  <th class={styles.th}>{t("management.colLineStatus")}</th>
-                  <th class={`${styles.th} ${styles.thActions}`}>
-                    {t("management.colActions")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <For each={members()}>
-                  {(member) => (
-                    <tr
-                      class={styles.row}
-                      classList={{ [styles.rowInactive]: !member.isActive }}
-                    >
-                      <td class={styles.td}>
-                        <div class={styles.nameCell}>
-                          <span class={styles.memberName}>{member.name}</span>
-                          <Show when={!member.isActive}>
-                            <span class={styles.badgeInactive}>
-                              {t("management.inactive")}
-                            </span>
-                          </Show>
-                        </div>
-                      </td>
-                      <td class={styles.td}>
-                        <span
-                          class={
-                            member.role === "admin"
-                              ? styles.badgeAdmin
-                              : styles.badgeMember
-                          }
-                        >
-                          {member.role === "admin"
-                            ? t("common.admin")
-                            : t("common.member")}
-                        </span>
-                      </td>
-                      <td class={styles.td}>
-                        <Show when={member.isActive}>
+      <Errored fallback={<p class={styles.loading}>{t("common.error")}</p>}>
+        <Loading fallback={<p class={styles.loading}>{t("common.loading")}</p>}>
+          <Show when={members().length}>
+            <div class={styles.tableWrap}>
+              <table class={styles.table}>
+                <thead>
+                  <tr>
+                    <th class={styles.th}>{t("management.colName")}</th>
+                    <th class={styles.th}>{t("management.colRole")}</th>
+                    <th class={styles.th}>{t("management.colLineStatus")}</th>
+                    <th class={`${styles.th} ${styles.thActions}`}>
+                      {t("management.colActions")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <For each={members()}>
+                    {(member) => (
+                      <tr
+                        class={[
+                          styles.row,
+                          { [styles.rowInactive]: !member.isActive },
+                        ]}
+                      >
+                        <td class={styles.td}>
+                          <div class={styles.nameCell}>
+                            <span class={styles.memberName}>{member.name}</span>
+                            <Show when={!member.isActive}>
+                              <span class={styles.badgeInactive}>
+                                {t("management.inactive")}
+                              </span>
+                            </Show>
+                          </div>
+                        </td>
+                        <td class={styles.td}>
                           <span
                             class={
-                              member.lineUserId
-                                ? styles.badgeLinked
-                                : styles.badgeUnlinked
+                              member.role === "admin"
+                                ? styles.badgeAdmin
+                                : styles.badgeMember
                             }
                           >
-                            {member.lineUserId ? (
-                              <>
-                                <Link size={10} stroke-width={1.5} />
-                                {t("management.linked")}
-                              </>
-                            ) : (
-                              <>
-                                <Link2Off size={10} stroke-width={1.5} />
-                                {t("management.unlinked")}
-                              </>
-                            )}
+                            {member.role === "admin"
+                              ? t("common.admin")
+                              : t("common.member")}
                           </span>
-                        </Show>
-                      </td>
-                      <td class={styles.td}>
-                        <div class={styles.actionsCell}>
-                          <Show
-                            when={member.isActive}
-                            fallback={
-                              <button
-                                type="button"
-                                class={styles.actionButton}
-                                onClick={() => handleReactivate(member)}
-                              >
-                                <UserCheck size={14} stroke-width={1.5} />
-                                {t("management.reactivate")}
-                              </button>
-                            }
-                          >
-                            <button
-                              type="button"
-                              class={styles.actionButton}
-                              onClick={() => openEditDialog(member)}
+                        </td>
+                        <td class={styles.td}>
+                          <Show when={member.isActive}>
+                            <span
+                              class={
+                                member.lineUserId
+                                  ? styles.badgeLinked
+                                  : styles.badgeUnlinked
+                              }
                             >
-                              <Pencil size={14} stroke-width={1.5} />
-                              {t("common.edit")}
-                            </button>
-                            <Show when={!member.inviteUsed}>
-                              <button
-                                type="button"
-                                class={styles.actionButton}
-                                onClick={() => copyInviteLink(member)}
-                              >
-                                <ClipboardCopy size={14} stroke-width={1.5} />
-                                {t("management.inviteLink")}
-                              </button>
-                            </Show>
+                              {member.lineUserId ? (
+                                <>
+                                  <Link size={10} stroke-width={1.5} />
+                                  {t("management.linked")}
+                                </>
+                              ) : (
+                                <>
+                                  <Link2Off size={10} stroke-width={1.5} />
+                                  {t("management.unlinked")}
+                                </>
+                              )}
+                            </span>
+                          </Show>
+                        </td>
+                        <td class={styles.td}>
+                          <div class={styles.actionsCell}>
                             <Show
-                              when={
-                                member.lineUserId && member.id !== user().id
+                              when={member.isActive}
+                              fallback={
+                                <button
+                                  type="button"
+                                  class={styles.actionButton}
+                                  onClick={() => handleReactivate(member)}
+                                >
+                                  <UserCheck size={14} stroke-width={1.5} />
+                                  {t("management.reactivate")}
+                                </button>
                               }
                             >
                               <button
                                 type="button"
                                 class={styles.actionButton}
-                                onClick={() => handleReinvite(member)}
+                                onClick={() => openEditDialog(member)}
                               >
-                                <RefreshCw size={14} stroke-width={1.5} />
-                                {t("management.reinvite")}
+                                <Pencil size={14} stroke-width={1.5} />
+                                {t("common.edit")}
                               </button>
-                            </Show>
-                            <Show when={member.id !== user().id}>
-                              <button
-                                type="button"
-                                class={styles.destructiveButton}
-                                onClick={() => handleDeactivate(member)}
+                              <Show when={!member.inviteUsed}>
+                                <button
+                                  type="button"
+                                  class={styles.actionButton}
+                                  onClick={() => copyInviteLink(member)}
+                                >
+                                  <ClipboardCopy size={14} stroke-width={1.5} />
+                                  {t("management.inviteLink")}
+                                </button>
+                              </Show>
+                              <Show
+                                when={
+                                  member.lineUserId && member.id !== user().id
+                                }
                               >
-                                <UserMinus size={14} stroke-width={1.5} />
-                                {t("management.deactivate")}
-                              </button>
+                                <button
+                                  type="button"
+                                  class={styles.actionButton}
+                                  onClick={() => handleReinvite(member)}
+                                >
+                                  <RefreshCw size={14} stroke-width={1.5} />
+                                  {t("management.reinvite")}
+                                </button>
+                              </Show>
+                              <Show when={member.id !== user().id}>
+                                <button
+                                  type="button"
+                                  class={styles.destructiveButton}
+                                  onClick={() => handleDeactivate(member)}
+                                >
+                                  <UserMinus size={14} stroke-width={1.5} />
+                                  {t("management.deactivate")}
+                                </button>
+                              </Show>
                             </Show>
-                          </Show>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-                </For>
-              </tbody>
-            </table>
-          </div>
-        </Show>
-      </Show>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </For>
+                </tbody>
+              </table>
+            </div>
+          </Show>
+        </Loading>
+      </Errored>
 
       {/* Add / edit member dialog */}
       <Dialog open={dialogOpen()} onOpenChange={setDialogOpen}>

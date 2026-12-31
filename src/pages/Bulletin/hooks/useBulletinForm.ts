@@ -1,5 +1,5 @@
 import { useParams } from "@solidjs/router";
-import { createEffect, createResource, createSignal, on } from "solid-js";
+import { createMemo, createSignal } from "solid-js";
 import {
   fetchBulletin,
   fetchMembers,
@@ -69,65 +69,32 @@ function normalizeSections(sections: AnySection[]): SectionData[] {
 export function useBulletinForm() {
   const params = useParams<{ id: string }>();
 
-  const [existing, { refetch: refetchExisting }] = createResource(
-    () => params.id,
-    (id) => fetchBulletin(id),
+  const [existing, setExisting] = createSignal<BulletinDetail>(() =>
+    fetchBulletin(params.id),
   );
+  const template = createMemo(() => fetchTemplate());
+  const members = createMemo(() => fetchMembers());
 
-  // Reading an errored resource re-throws, so expose it as "no data" instead
-  const loaded = () => (existing.error ? undefined : existing());
-
-  const [template] = createResource(fetchTemplate);
-  const [members] = createResource(fetchMembers);
-
-  const serviceDate = () => loaded()?.serviceDate ?? "";
-  const [sections, setSections] = createSignal<SectionData[]>([]);
+  const loadedSections = () => normalizeSections(existing().sections);
+  const serviceDate = () => existing().serviceDate;
+  // Follows the server copy; local edits overwrite it until the next (re)load
+  const [sections, setSections] = createSignal<SectionData[]>(() =>
+    loadedSections(),
+  );
   const [submitting, setSubmitting] = createSignal(false);
-  const [initialized, setInitialized] = createSignal(false);
 
-  // Reset when navigating between bulletins so the init effect re-runs
-  // instead of keeping stale data
-  createEffect(
-    on(
-      () => params.id,
-      () => setInitialized(false),
-    ),
-  );
-
-  function applyExisting(data: BulletinDetail) {
-    setSections(normalizeSections(data.sections));
-  }
-
-  createEffect(() => {
-    const data = loaded();
-    if (!initialized() && !existing.loading) {
-      if (data) {
-        applyExisting(data);
-      }
-      // Mark initialized even on 404/error to stop the loading spinner
-      setInitialized(true);
-    }
-  });
-
-  /** Re-fetches the bulletin and replaces local state with the server copy. */
+  /** Replaces local state with the server copy. Rejects when it can't be fetched. */
   async function reload() {
-    const data = await refetchExisting();
-    if (data) applyExisting(data);
+    setExisting(await fetchBulletin(params.id));
   }
 
   function resetToExisting() {
-    const data = loaded();
-    if (data) applyExisting(data);
+    setSections(loadedSections());
   }
 
   /** True when the sections differ from what was last loaded from the server. Computed on demand by the leave guards. */
   function isDirty() {
-    const data = loaded();
-    if (!data) return false;
-    return (
-      JSON.stringify(sections()) !==
-      JSON.stringify(normalizeSections(data.sections))
-    );
+    return JSON.stringify(sections()) !== JSON.stringify(loadedSections());
   }
 
   function updateSection(
@@ -378,12 +345,16 @@ export function useBulletinForm() {
     });
   }
 
-  const totalItems = () => loaded()?.totalItems ?? 0;
-  const filledItems = () => loaded()?.filledItems ?? 0;
+  const totalItems = () => existing().totalItems;
+  const filledItems = () => existing().filledItems;
 
   async function save(): Promise<{ ok: boolean }> {
     setSubmitting(true);
-    const result = await updateBulletin(params.id, { sections: sections() });
+    const saved = sections();
+    const result = await updateBulletin(params.id, { sections: saved });
+    // The saved sections are the new baseline even if the following reload
+    // fails; otherwise the next reset would bring the old ones back
+    if (result.ok) setExisting((prev) => ({ ...prev, sections: saved }));
     setSubmitting(false);
     return { ok: result.ok };
   }
@@ -394,7 +365,6 @@ export function useBulletinForm() {
     serviceDate,
     sections,
     submitting,
-    initialized,
     isDirty,
     totalItems,
     filledItems,

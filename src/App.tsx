@@ -1,11 +1,18 @@
 import type { RouteSectionProps } from "@solidjs/router";
-import { Show, Suspense } from "solid-js";
+import { Errored, Loading, Show } from "solid-js";
 import { logout } from "@/api/auth.ts";
 import { Toaster } from "@/components/Toast/index.ts";
 import { Login } from "@/pages/Login";
 import { AuthProvider } from "@/store/AuthContext.tsx";
 import { createAuthStore } from "@/store/auth.ts";
-import { LocaleProvider } from "@/store/LocaleContext.tsx";
+import { LocaleProvider, useLocale } from "@/store/LocaleContext.tsx";
+import styles from "./App.module.css";
+
+// Without a boundary, an uncaught error halts the app on a blank screen
+function AppError() {
+  const { t } = useLocale();
+  return <p class={styles.error}>{t("common.error")}</p>;
+}
 
 function App(props: RouteSectionProps) {
   const { user, refetch } = createAuthStore();
@@ -17,19 +24,21 @@ function App(props: RouteSectionProps) {
 
   return (
     <LocaleProvider>
-      <Suspense>
-        <Show when={user()} fallback={<Login />}>
-          {(authUser) => (
-            <AuthProvider
-              user={authUser}
-              refetch={refetch}
-              logout={handleLogout}
-            >
-              {props.children}
-            </AuthProvider>
-          )}
-        </Show>
-      </Suspense>
+      <Errored fallback={<AppError />}>
+        <Loading>
+          <Show when={user()} fallback={<Login />}>
+            {(authUser) => (
+              <AuthProvider
+                user={authUser}
+                refetch={refetch}
+                logout={handleLogout}
+              >
+                {props.children}
+              </AuthProvider>
+            )}
+          </Show>
+        </Loading>
+      </Errored>
       <Toaster />
     </LocaleProvider>
   );

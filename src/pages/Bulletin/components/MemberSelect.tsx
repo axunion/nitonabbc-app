@@ -1,4 +1,5 @@
-import { createMemo, createSignal, For, type JSX, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { createMemo, createSignal, For, Show, untrack } from "solid-js";
 import { useLocale } from "@/store/LocaleContext.tsx";
 import type { Member } from "@/types/bulletin.ts";
 import { filterMembersByRole } from "@/utils/bulletin.ts";
@@ -22,8 +23,9 @@ export function MemberSelect(props: Props): JSX.Element {
   );
   // Member fields store a member id; any non-numeric value is a name typed in
   // for someone outside the roster (e.g. a guest preacher).
+  // Seeded once: afterwards the select decides, not the text being typed.
   const [otherMode, setOtherMode] = createSignal(
-    !!props.value && !/^\d+$/.test(props.value),
+    untrack(() => !!props.value && !/^\d+$/.test(props.value)),
   );
   // A role filter that leaves nobody usually means roles are not set up yet
   const noCandidates = () =>

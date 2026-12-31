@@ -108,7 +108,7 @@
 | `server/middleware/auth.ts` | セッション検証ミドルウェア（`DEV_AUTH` バイパス・`is_active` と LINE 連携のチェック含む） |
 | `server/routes/auth.ts` | 認証エンドポイント実装（callback で招待フロー分岐含む） |
 | `server/routes/invite.ts` | 招待トークン検証・LINE認証リダイレクト |
-| `src/store/auth.ts` | `/api/auth/me` を`createResource` で取得する認証ストア |
+| `src/store/auth.ts` | `/api/auth/me` を非同期 `createMemo` で取得する認証ストア |
 | `src/store/AuthContext.tsx` | `AuthProvider` と `useAuth()` フック（コンポーネントが利用） |
 | `src/pages/Login/` | ログイン画面（LINE ボタン、`?error=` クエリパラメータを読み取りトースト表示） |
 | `server/db/schema.ts` | D1 users テーブル定義（Drizzle スキーマ）（`invite_token NOT NULL UNIQUE`, `invite_used`, `is_active` 含む） |

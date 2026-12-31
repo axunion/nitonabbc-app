@@ -1,11 +1,10 @@
-import { A } from "@solidjs/router";
 import {
   ChevronRight,
   Languages,
   LayoutDashboard,
   Smartphone,
-} from "lucide-solid";
-import { createSignal, onCleanup, onMount, Show } from "solid-js";
+} from "@lucide/solid";
+import { createSignal, onSettled, Show } from "solid-js";
 import { Header } from "@/components/Header";
 import type { Locale } from "@/locales/index.ts";
 import { useAuth } from "@/store/AuthContext.tsx";
@@ -22,7 +21,7 @@ export function Settings() {
     createSignal<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = createSignal(false);
 
-  onMount(() => {
+  onSettled(() => {
     setInstalled(isStandalone());
 
     const handler = (e: Event) => {
@@ -30,7 +29,7 @@ export function Settings() {
       setInstallPrompt(e as BeforeInstallPromptEvent);
     };
     window.addEventListener("beforeinstallprompt", handler);
-    onCleanup(() => window.removeEventListener("beforeinstallprompt", handler));
+    return () => window.removeEventListener("beforeinstallprompt", handler);
   });
 
   const handleInstall = async () => {
@@ -71,11 +70,11 @@ export function Settings() {
 
           <Show when={user().role === "admin"}>
             <div class={`${styles.menuList} ${styles.adminMenuList}`}>
-              <A href="/admin" class={styles.menuItem}>
+              <a href="/admin" class={styles.menuItem}>
                 <LayoutDashboard size={20} stroke-width={1.5} />
                 <span>{t("admin.title")}</span>
                 <ChevronRight size={16} class={styles.chevron} />
-              </A>
+              </a>
             </div>
           </Show>
 

@@ -1,7 +1,7 @@
+import { ChevronLeft } from "@lucide/solid";
 import { useNavigate } from "@solidjs/router";
-import { ChevronLeft } from "lucide-solid";
-import type { JSX } from "solid-js";
-import { createSignal, onCleanup, onMount, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { createSignal, onSettled, Show } from "solid-js";
 import { useLocale } from "@/store/LocaleContext.tsx";
 import styles from "./Header.module.css";
 
@@ -19,7 +19,7 @@ export function Header(props: HeaderProps) {
   let headerRef!: HTMLElement;
   let largeTitleRef: HTMLHeadingElement | undefined;
 
-  onMount(() => {
+  onSettled(() => {
     // Scroll happens inside the MemberLayout .main container (overflow-y:auto),
     // not on window. Find the nearest data-scroll-container ancestor and listen there.
     const found = headerRef.closest<HTMLElement>("[data-scroll-container]");
@@ -49,7 +49,7 @@ export function Header(props: HeaderProps) {
 
     handleScroll();
     container.addEventListener("scroll", handleScroll, { passive: true });
-    onCleanup(() => container.removeEventListener("scroll", handleScroll));
+    return () => container.removeEventListener("scroll", handleScroll);
   });
 
   const title = () => props.title ?? t("common.churchName");
@@ -60,8 +60,7 @@ export function Header(props: HeaderProps) {
     <>
       <header
         ref={headerRef}
-        class={styles.header}
-        classList={{ [styles.scrolled]: scrolled() }}
+        class={[styles.header, { [styles.scrolled]: scrolled() }]}
       >
         <Show when={props.backTo} fallback={<span class={styles.spacer} />}>
           {(backTo) => (
@@ -76,10 +75,12 @@ export function Header(props: HeaderProps) {
           )}
         </Show>
         <span
-          class={styles.title}
-          classList={{
-            [styles.titleCollapsed]: isLargeTitle() && largeTitleVisible(),
-          }}
+          class={[
+            styles.title,
+            {
+              [styles.titleCollapsed]: isLargeTitle() && largeTitleVisible(),
+            },
+          ]}
           aria-hidden={isLargeTitle() ? "true" : undefined}
         >
           {title()}

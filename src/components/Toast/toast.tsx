@@ -1,5 +1,5 @@
 import { Toast, toaster } from "@kobalte/core/toast";
-import { X } from "lucide-solid";
+import { X } from "@lucide/solid";
 import styles from "./Toast.module.css";
 
 const TOAST_DURATION_MS = 3000;

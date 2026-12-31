@@ -1,4 +1,4 @@
-import { Index } from "solid-js";
+import { For } from "solid-js";
 import type {
   Member,
   SectionTemplate,
@@ -28,7 +28,7 @@ export function WorshipProgramEditor(props: Props) {
   };
 
   return (
-    <Index each={props.section.data}>
+    <For each={props.section.data} keyed={false}>
       {(item, index) => (
         <fieldset class={styles.repeatRow}>
           <legend class={styles.fieldLabel}>{item().label}</legend>
@@ -46,6 +46,6 @@ export function WorshipProgramEditor(props: Props) {
           />
         </fieldset>
       )}
-    </Index>
+    </For>
   );
 }

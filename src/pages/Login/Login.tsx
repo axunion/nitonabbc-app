@@ -1,5 +1,5 @@
 import { useSearchParams } from "@solidjs/router";
-import { createEffect, on } from "solid-js";
+import { createEffect, untrack } from "solid-js";
 import { showToast } from "@/components/Toast/index.ts";
 import { useLocale } from "@/store/LocaleContext.tsx";
 import styles from "./Login.module.css";
@@ -18,16 +18,18 @@ export function Login() {
   const [searchParams] = useSearchParams<{ error?: string }>();
 
   createEffect(
-    on(
-      () => searchParams.error,
-      (error) => {
-        const key =
-          error && Object.hasOwn(ERROR_MESSAGE_KEYS, error)
-            ? ERROR_MESSAGE_KEYS[error as keyof typeof ERROR_MESSAGE_KEYS]
-            : undefined;
-        if (key) showToast(t(key), "error");
-      },
-    ),
+    () => searchParams.error,
+    (error) => {
+      const key =
+        error && Object.hasOwn(ERROR_MESSAGE_KEYS, error)
+          ? ERROR_MESSAGE_KEYS[error as keyof typeof ERROR_MESSAGE_KEYS]
+          : undefined;
+      if (key)
+        showToast(
+          untrack(() => t(key)),
+          "error",
+        );
+    },
   );
 
   return (

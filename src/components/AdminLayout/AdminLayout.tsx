@@ -1,6 +1,7 @@
-import { A, Navigate, type RouteSectionProps } from "@solidjs/router";
-import { ArrowLeft, FileText, Users } from "lucide-solid";
-import { createSignal, Show, Suspense } from "solid-js";
+import { ArrowLeft, FileText, Users } from "@lucide/solid";
+import type { RouteSectionProps } from "@solidjs/router";
+import { createSignal, Loading, Show } from "solid-js";
+import { Redirect } from "@/components/Redirect";
 import { useAuth } from "@/store/AuthContext.tsx";
 import { useLocale } from "@/store/LocaleContext.tsx";
 import styles from "./AdminLayout.module.css";
@@ -14,7 +15,7 @@ export function AdminLayout(props: RouteSectionProps) {
   const [scrolled, setScrolled] = createSignal(false);
 
   return (
-    <Show when={user().role === "admin"} fallback={<Navigate href="/" />}>
+    <Show when={user().role === "admin"} fallback={<Redirect href="/" />}>
       <div class={styles.layout}>
         <aside class={styles.sidebar}>
           <div class={styles.brand}>
@@ -22,36 +23,33 @@ export function AdminLayout(props: RouteSectionProps) {
             <span class={styles.brandLabel}>{t("admin.title")}</span>
           </div>
           <nav class={styles.nav}>
-            <A
+            <a
               href="/admin/members"
               class={styles.navLink}
-              activeClass={styles.navLinkActive}
               aria-label={t("admin.members")}
             >
               <Users size={ICON_SIZE} stroke-width={ICON_STROKE} />
               <span class={styles.navText}>{t("admin.members")}</span>
-            </A>
-            <A
+            </a>
+            <a
               href="/admin/bulletin-template"
               class={styles.navLink}
-              activeClass={styles.navLinkActive}
               aria-label={t("admin.bulletinTemplate")}
             >
               <FileText size={ICON_SIZE} stroke-width={ICON_STROKE} />
               <span class={styles.navText}>{t("admin.bulletinTemplate")}</span>
-            </A>
+            </a>
           </nav>
           <div class={styles.sidebarFooter}>
-            <A href="/" class={styles.footerLink} aria-label={t("admin.back")}>
+            <a href="/" class={styles.footerLink} aria-label={t("admin.back")}>
               <ArrowLeft size={ICON_SIZE} stroke-width={ICON_STROKE} />
               <span class={styles.navText}>{t("admin.back")}</span>
-            </A>
+            </a>
           </div>
         </aside>
         <div class={styles.mainArea}>
           <header
-            class={styles.header}
-            classList={{ [styles.headerScrolled]: scrolled() }}
+            class={[styles.header, { [styles.headerScrolled]: scrolled() }]}
           >
             <span class={styles.headerTitle}>{t("common.churchName")}</span>
             <span class={styles.userName}>{user().name}</span>
@@ -60,7 +58,7 @@ export function AdminLayout(props: RouteSectionProps) {
             class={styles.content}
             onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}
           >
-            <Suspense>{props.children}</Suspense>
+            <Loading>{props.children}</Loading>
           </main>
         </div>
       </div>

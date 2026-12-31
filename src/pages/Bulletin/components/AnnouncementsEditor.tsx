@@ -1,5 +1,5 @@
-import { Minus, Plus } from "lucide-solid";
-import { Index } from "solid-js";
+import { Minus, Plus } from "@lucide/solid";
+import { For } from "solid-js";
 import { useLocale } from "@/store/LocaleContext.tsx";
 import type { AnnouncementsSectionData } from "@/types/bulletin.ts";
 import styles from "../editorFields.module.css";
@@ -16,7 +16,7 @@ export function AnnouncementsEditor(props: Props) {
 
   return (
     <>
-      <Index each={props.section.data}>
+      <For each={props.section.data} keyed={false}>
         {(a, index) => (
           <div class={styles.repeatRow}>
             <textarea
@@ -40,7 +40,7 @@ export function AnnouncementsEditor(props: Props) {
             </div>
           </div>
         )}
-      </Index>
+      </For>
       <button
         type="button"
         class={styles.addButton}

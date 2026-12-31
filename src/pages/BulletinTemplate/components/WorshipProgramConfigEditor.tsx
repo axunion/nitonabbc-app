@@ -1,4 +1,4 @@
-import { Plus } from "lucide-solid";
+import { Plus } from "@lucide/solid";
 import { For } from "solid-js";
 import { useLocale } from "@/store/LocaleContext.tsx";
 import type { WorshipProgramSectionTemplate } from "@/types/bulletin.ts";
