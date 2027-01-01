@@ -10,7 +10,7 @@ import type { Locale } from "@/locales/index.ts";
 import { useAuth } from "@/store/AuthContext.tsx";
 import { useLocale } from "@/store/LocaleContext.tsx";
 import type { BeforeInstallPromptEvent } from "@/types/dom.d.ts";
-import { isIos, isStandalone } from "@/utils/platform.ts";
+import { isIos, isLineBrowser, isStandalone } from "@/utils/platform.ts";
 import styles from "./Settings.module.css";
 
 export function Settings() {
@@ -78,7 +78,13 @@ export function Settings() {
             </div>
           </Show>
 
-          <Show when={!installed() && (isIos() || installPrompt() !== null)}>
+          <Show
+            when={
+              !installed() &&
+              !isLineBrowser() &&
+              (isIos() || installPrompt() !== null)
+            }
+          >
             <div class={styles.menuList}>
               <div class={styles.installSection}>
                 <div class={styles.installHeader}>

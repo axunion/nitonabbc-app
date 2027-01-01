@@ -47,8 +47,8 @@ paths:
 - Node.js APIs are not available (`fs`, `path`, etc.)
 - Access env vars and bindings via `c.env`; only those declared under `env` in `cloudflare.config.ts` reach the Worker, `.dev.vars` entries included
 - D1 binding: `DB` · KV binding: `SESSION_KV`
-- Session: `session:{uuid}` → `{ userId, lineUserId, role }` JSON
-- OAuth state: `oauth_state:{uuid}` → `"1"` or `{ inviteToken: "..." }` JSON
+- Session: `session:{uuid}` → `{ userId, lineUserId, role, renewedAt }` JSON
+- OAuth state: `oauth_state:{uuid}` (invite flow: `oauth_state:invite-{uuid}`) → `"1"` or `{ inviteToken: "..." }` JSON
 
 ## Testing
 

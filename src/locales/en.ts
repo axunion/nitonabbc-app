@@ -28,6 +28,10 @@ export const en: Dictionary = {
       "This LINE account is already linked to another member",
     errorNotRegistered: "You are not registered. Please contact an admin",
     errorAuthFailed: "Login failed. Please try again",
+    errorStateMismatch:
+      "Could not log you in. Open this page again from the link in your LINE chat, or try again with the button below",
+    errorInviteInterrupted:
+      "Your registration is not finished yet. Open the invite link in your LINE chat again",
   },
   tabbar: {
     church: "Church",

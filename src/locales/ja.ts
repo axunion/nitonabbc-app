@@ -26,6 +26,10 @@ export const ja = {
     errorNotRegistered:
       "名簿に登録されていません。管理者にお問い合わせください",
     errorAuthFailed: "ログインに失敗しました。もう一度お試しください",
+    errorStateMismatch:
+      "ログインできませんでした。LINEのトークにあるリンクからこのページを開き直すか、下のボタンでもう一度お試しください",
+    errorInviteInterrupted:
+      "登録がまだ終わっていません。LINEのトークにある招待リンクを、もう一度開いてください",
   },
   tabbar: {
     church: "教会",

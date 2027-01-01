@@ -2,7 +2,11 @@ import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { users } from "../db/schema.ts";
 import type { AppEnv } from "../types.ts";
-import { OAUTH_STATE_TTL, setOAuthStateCookie } from "./auth.ts";
+import {
+  INVITE_STATE_PREFIX,
+  OAUTH_STATE_TTL,
+  setOAuthStateCookie,
+} from "./auth.ts";
 
 export const inviteRoute = new Hono<AppEnv>();
 
@@ -14,13 +18,19 @@ inviteRoute.get("/:token", async (c) => {
     where: eq(users.inviteToken, token),
   });
 
+  // Members reopen the link from their LINE chat long after registering. It
+  // grants nothing by then: "/" shows the app or the normal login screen.
+  if (row?.isActive && row.lineUserId) {
+    return c.redirect("/");
+  }
+
   // Any unusable link redirects to the login screen with ?error= so end
-  // users see a localized toast instead of a raw JSON response.
-  if (!row?.isActive || row.inviteUsed || row.lineUserId) {
+  // users see a localized message instead of a raw JSON response.
+  if (!row?.isActive || row.inviteUsed) {
     return c.redirect("/?error=invalid_invite");
   }
 
-  const state = crypto.randomUUID();
+  const state = `${INVITE_STATE_PREFIX}${crypto.randomUUID()}`;
   await c.env.SESSION_KV.put(
     `oauth_state:${state}`,
     JSON.stringify({ inviteToken: token }),

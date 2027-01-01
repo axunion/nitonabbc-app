@@ -11,8 +11,8 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       manifest: {
-        name: "nitonabbc-app",
-        short_name: "nitonabbc",
+        name: "仁戸名聖書バプテスト教会",
+        short_name: "仁戸名教会",
         display: "standalone",
         start_url: "/",
         theme_color: "#ffffff",

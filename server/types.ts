@@ -14,6 +14,8 @@ export type SessionData = {
   userId: number;
   lineUserId: string;
   role: UserRole;
+  /** Epoch ms of the last write; absent in sessions issued before renewal existed. */
+  renewedAt?: number;
 };
 
 export type AppEnv = {

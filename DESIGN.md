@@ -272,9 +272,10 @@ token covers.
 
 ## Overview
 
-A PWA used by about 30 church members, mostly installed to the home screen of a
-smartphone. The app follows Apple's Human Interface Guidelines and looks
-native on two platforms, split at a single breakpoint:
+A PWA used by about 30 church members, including elderly people unused to
+smartphones, mostly opened from a link in a LINE chat. The app follows Apple's
+Human Interface Guidelines and looks native on two platforms, split at a single
+breakpoint:
 
 - **Below 900px: iOS 27.** Navigation bars with large titles, a floating
   Liquid Glass tab bar, inset grouped content, 44pt controls, Dynamic Type
@@ -339,7 +340,8 @@ Colors are platform independent.
 - **Roles** (`typography`):
   - `large-title` — iOS large titles of tab roots (`Header`) and admin page
     titles.
-  - `title1` — the login title. `title2` — the bulletin view title.
+  - `title1` — the login title at ≥900px. `title2` — the login title below 900px
+    (so the church name fits a 360px phone), the bulletin view title.
   - `title3` — the macOS toolbar title (`Header` at ≥900px).
   - `headline` — navigation bar titles, widget labels, list item titles,
     alert titles.
@@ -478,6 +480,8 @@ minus padding where shapes nest).
 - **Toast**: admin surfaces with `group-radius`; an iOS banner that drops in
   at the top center below 900px, a top-right notification that slides in from
   the right at ≥900px.
+- **Login error**: `body` text in `destructive-700` on `destructive-50`, above the
+  LINE button. It stays on screen; a toast would vanish before it is read.
 - **Icons**: @lucide/solid, `stroke-width={1.5}`, color from `currentColor`.
   The components size them per platform in CSS: tab bar 24px, macOS sidebar
   and list rows `row-icon-size` (16px), back button `bar-icon-size` (24 / 18px), dashboard widget 24px, external-link badge 12px. No
