@@ -26,5 +26,5 @@ export async function saveSession(
 }
 
 export function needsRenewal(session: SessionData): boolean {
-  return Date.now() - (session.renewedAt ?? 0) > RENEW_INTERVAL_MS;
+  return Date.now() - session.renewedAt > RENEW_INTERVAL_MS;
 }

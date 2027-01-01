@@ -24,6 +24,8 @@ export const en: Dictionary = {
     lineLogin: "Login with LINE",
     errorInvalidInvite:
       "This invite link is invalid. Ask an admin to reissue it",
+    errorInviteUsed:
+      "This invite link has already been used. If you registered with it, log in with the button below. If you have not registered yet, please contact an admin",
     errorLineAlreadyLinked:
       "This LINE account is already linked to another member",
     errorNotRegistered: "You are not registered. Please contact an admin",

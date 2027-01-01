@@ -1,12 +1,14 @@
 import { useSearchParams } from "@solidjs/router";
 import { Show } from "solid-js";
 import { useLocale } from "@/store/LocaleContext.tsx";
+import { isLineBrowser } from "@/utils/platform.ts";
 import styles from "./Login.module.css";
 
 // Keys must match the ?error= values redirected from server/routes/auth.ts
 // and server/routes/invite.ts.
 const ERROR_MESSAGE_KEYS = {
   invalid_invite: "login.errorInvalidInvite",
+  invite_used: "login.errorInviteUsed",
   line_already_linked: "login.errorLineAlreadyLinked",
   not_registered: "login.errorNotRegistered",
   auth_failed: "login.errorAuthFailed",
@@ -25,8 +27,10 @@ export function Login() {
       : undefined;
   };
 
+  // LINE's browser keeps auto login on: there a mismatch is mostly a timeout, and
+  // turning it off can ask for an email address and password
   const loginHref = () =>
-    searchParams.error === "state_mismatch"
+    searchParams.error === "state_mismatch" && !isLineBrowser()
       ? "/api/auth/login?auto=off"
       : "/api/auth/login";
 

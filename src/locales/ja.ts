@@ -22,6 +22,8 @@ export const ja = {
     lineLogin: "LINEでログイン",
     errorInvalidInvite:
       "招待リンクが無効です。管理者に再発行を依頼してください",
+    errorInviteUsed:
+      "この招待リンクは登録済みです。登録したご本人は、下のボタンでログインしてください。まだ登録していない方は、管理者にご連絡ください",
     errorLineAlreadyLinked: "このLINEアカウントは別のメンバーに連携済みです",
     errorNotRegistered:
       "名簿に登録されていません。管理者にお問い合わせください",

@@ -73,8 +73,9 @@ export const authMiddleware = createMiddleware<AppEnv>(async (c, next) => {
     where: eq(users.id, session.userId),
   });
 
-  // A reinvite unlinks the LINE account, so sessions opened with it must end too
-  if (!row?.isActive || row.lineUserId !== session.lineUserId) {
+  // Reinviting and reactivating replace the token, so a session from before then
+  // (a lost phone) stays ended even after the same LINE account registers again
+  if (!row?.isActive || row.inviteToken !== session.inviteToken) {
     return c.json({ error: "Unauthorized" }, 401);
   }
 

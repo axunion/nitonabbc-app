@@ -258,7 +258,9 @@ describe("GET /api/auth/callback", () => {
     // Verify LINE was linked and session stored
     expect(kv.put).toHaveBeenCalledWith(
       expect.stringMatching(/^session:/),
-      expect.stringContaining(`"userId":${inviteUser.id}`),
+      expect.stringContaining(
+        `"userId":${inviteUser.id},"inviteToken":"invite-token-abc"`,
+      ),
       { expirationTtl: 60 * 60 * 24 * 30 },
     );
   });
@@ -348,7 +350,7 @@ describe("GET /api/auth/callback", () => {
     expect(res.headers.get("Set-Cookie")).toContain("session_id=");
     expect(kv.put).toHaveBeenCalledWith(
       expect.stringMatching(/^session:/),
-      expect.stringContaining(`"userId":${user.id}`),
+      expect.stringContaining(`"userId":${user.id},"inviteToken":"tok_user"`),
       { expirationTtl: 60 * 60 * 24 * 30 },
     );
   });
@@ -410,7 +412,7 @@ describe("GET /api/auth/me", () => {
     const kv = createMockKV({
       "session:sid": JSON.stringify({
         userId: user.id,
-        lineUserId: "U1234",
+        inviteToken: "tok_inactive",
         role: "member",
       }),
     });
@@ -423,27 +425,26 @@ describe("GET /api/auth/me", () => {
   });
 
   it.each([
-    ["unlinked by a reinvite", null],
-    ["relinked to another LINE account", "U_correct"],
+    ["issued before the invite token changed", { inviteToken: "tok_old" }],
+    ["that carries no invite token", {}],
   ])(
-    "returns 401 when the member was %s after login",
-    async (_, lineUserId) => {
+    "returns 401 for a session %s, even with the same LINE account",
+    async (_, session) => {
       const [user] = await db
         .insert(schema.users)
         .values({
           name: "Reinvited User",
-          role: "member",
-          lineUserId,
-          inviteToken: "tok_reinvited",
-          inviteUsed: lineUserId !== null,
-          isActive: true,
+          lineUserId: "U1234",
+          inviteToken: "tok_new",
+          inviteUsed: true,
         })
         .returning();
       const kv = createMockKV({
         "session:sid": JSON.stringify({
           userId: user.id,
-          lineUserId: "U_wrong",
+          lineUserId: "U1234",
           role: "member",
+          ...session,
         }),
       });
       const res = await testApp.request(
@@ -470,7 +471,7 @@ describe("GET /api/auth/me", () => {
     const kv = createMockKV({
       "session:sid": JSON.stringify({
         userId: user.id,
-        lineUserId: "U1234",
+        inviteToken: "tok_user",
         role: "member",
       }),
     });
@@ -492,19 +493,19 @@ describe("GET /api/auth/me", () => {
     const DAY_MS = 24 * 60 * 60 * 1000;
 
     async function requestMe(
-      renewedAt: number | undefined,
+      renewedAt: number,
       {
         isActive = true,
-        lineUserId = "U1234",
+        inviteToken = "tok_user",
         putFails = false,
-      }: { isActive?: boolean; lineUserId?: string; putFails?: boolean } = {},
+      }: { isActive?: boolean; inviteToken?: string; putFails?: boolean } = {},
     ) {
       const [user] = await db
         .insert(schema.users)
         .values({
           name: "Test User",
-          lineUserId,
-          inviteToken: "tok_user",
+          lineUserId: "U1234",
+          inviteToken,
           inviteUsed: true,
           isActive,
         })
@@ -512,7 +513,7 @@ describe("GET /api/auth/me", () => {
       const kv = createMockKV({
         "session:sid": JSON.stringify({
           userId: user.id,
-          lineUserId: "U1234",
+          inviteToken: "tok_user",
           role: "member",
           renewedAt,
         }),
@@ -526,11 +527,8 @@ describe("GET /api/auth/me", () => {
       return { res, kv };
     }
 
-    it.each([
-      ["was last renewed over a day ago", () => Date.now() - 2 * DAY_MS],
-      ["predates renewal", () => undefined],
-    ])("extends a session that %s", async (_, renewedAt) => {
-      const { res, kv } = await requestMe(renewedAt());
+    it("extends a session last renewed over a day ago", async () => {
+      const { res, kv } = await requestMe(Date.now() - 2 * DAY_MS);
       expect(res.status).toBe(200);
       expect(kv.put).toHaveBeenCalledWith(
         "session:sid",
@@ -543,17 +541,19 @@ describe("GET /api/auth/me", () => {
     });
 
     it("still serves the request when the renewal write fails", async () => {
-      const { res } = await requestMe(undefined, { putFails: true });
+      const { res } = await requestMe(Date.now() - 2 * DAY_MS, {
+        putFails: true,
+      });
       expect(res.status).toBe(200);
     });
 
     it.each([
       ["deactivated", { isActive: false }],
-      ["relinked to another LINE account", { lineUserId: "U_other" }],
+      ["reinvited", { inviteToken: "tok_new" }],
     ])(
       "does not extend the session of a member who was %s",
       async (_, opts) => {
-        const { res, kv } = await requestMe(undefined, opts);
+        const { res, kv } = await requestMe(Date.now() - 2 * DAY_MS, opts);
         expect(res.status).toBe(401);
         expect(kv.put).not.toHaveBeenCalled();
         expect(res.headers.get("Set-Cookie")).toBeNull();

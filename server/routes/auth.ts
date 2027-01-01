@@ -25,11 +25,13 @@ export function setOAuthStateCookie(c: Context<AppEnv>, state: string): void {
 
 async function issueSession(
   c: Context<AppEnv>,
-  userId: number,
-  lineUserId: string,
-  role: "admin" | "member",
+  user: typeof users.$inferSelect,
 ): Promise<void> {
-  await saveSession(c, crypto.randomUUID(), { userId, lineUserId, role });
+  await saveSession(c, crypto.randomUUID(), {
+    userId: user.id,
+    inviteToken: user.inviteToken,
+    role: user.role,
+  });
 }
 
 /** Returns the invite token of an invite flow, or null for a normal login (stored as "1"). */
@@ -156,7 +158,7 @@ authRoute.get("/callback", async (c) => {
       return c.redirect("/?error=invalid_invite");
     }
 
-    await issueSession(c, claimed.id, profile.userId, claimed.role);
+    await issueSession(c, claimed);
     return c.redirect("/");
   }
 
@@ -169,7 +171,7 @@ authRoute.get("/callback", async (c) => {
     return c.redirect("/?error=not_registered");
   }
 
-  await issueSession(c, row.id, profile.userId, row.role);
+  await issueSession(c, row);
   return c.redirect("/");
 });
 

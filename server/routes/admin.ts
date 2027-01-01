@@ -190,8 +190,9 @@ adminRoute.post("/members/:id/reactivate", async (c) => {
     .update(users)
     .set({
       isActive: true,
-      // An invite link sent before deactivation must not come back to life
-      ...(existing.inviteUsed ? {} : { inviteToken: crypto.randomUUID() }),
+      // Neither an invite link nor a session from before deactivation may come
+      // back to life
+      inviteToken: crypto.randomUUID(),
       updatedAt: sql`(datetime('now'))`,
     })
     .where(eq(users.id, id))

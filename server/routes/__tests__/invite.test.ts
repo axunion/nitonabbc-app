@@ -99,7 +99,7 @@ describe("GET /api/invite/:token", () => {
     expect(res.headers.get("Location")).toContain("error=invalid_invite");
   });
 
-  it("opens the app without starting a login or a session when the link was already used to register", async () => {
+  it("redirects with invite_used, without starting a login or a session, when the link was already used to register", async () => {
     await db.insert(schema.users).values({
       name: "Linked",
       lineUserId: "U_already_linked",
@@ -113,7 +113,7 @@ describe("GET /api/invite/:token", () => {
       createEnv(),
     );
     expect(res.status).toBe(302);
-    expect(res.headers.get("Location")).toBe("/");
+    expect(res.headers.get("Location")).toBe("/?error=invite_used");
     expect(res.headers.get("Set-Cookie")).toBeNull();
   });
 

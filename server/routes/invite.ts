@@ -19,9 +19,10 @@ inviteRoute.get("/:token", async (c) => {
   });
 
   // Members reopen the link from their LINE chat long after registering. It
-  // grants nothing by then: "/" shows the app or the normal login screen.
+  // grants nothing by then: a logged-in member sees the app, anyone else a
+  // message, so a member whose link was taken by someone else finds out.
   if (row?.isActive && row.lineUserId) {
-    return c.redirect("/");
+    return c.redirect("/?error=invite_used");
   }
 
   // Any unusable link redirects to the login screen with ?error= so end
