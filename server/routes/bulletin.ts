@@ -1,4 +1,4 @@
-import { desc, eq, lt, sql } from "drizzle-orm";
+import { and, desc, eq, lt, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { bulletins, settings } from "../db/schema.ts";
 import {
@@ -161,11 +161,22 @@ function copyForward<Data>(
   return prev?.type === type ? (prev.data as Data) : undefined;
 }
 
+// Ids of the two duty rosters in the default template. Section ids can't be
+// edited, so they tell this week's roster from next week's.
+const ASSIGNMENTS_THIS_WEEK_ID = "assignments-this";
+const ASSIGNMENTS_NEXT_WEEK_ID = "assignments-next";
+
+/**
+ * @param previousSections sections of the most recent earlier bulletin
+ * @param weekBeforeSections sections of the bulletin dated exactly one week earlier
+ */
 function buildSectionsFromTemplate(
   template: SectionTemplate[],
   previousSections?: SectionData[],
+  weekBeforeSections?: SectionData[],
 ): SectionData[] {
   const previousById = new Map(previousSections?.map((s) => [s.id, s]));
+  const weekBeforeById = new Map(weekBeforeSections?.map((s) => [s.id, s]));
   return template
     .filter((s) => s.visible !== false)
     .map((s): SectionData => {
@@ -288,15 +299,52 @@ function buildSectionsFromTemplate(
           data,
         };
       }
+      // "Next week" in the bulletin one week earlier is this week's roster
+      let assignments: AssignmentsData | undefined;
+      if (s.id === ASSIGNMENTS_THIS_WEEK_ID) {
+        assignments = copyForward(
+          weekBeforeById,
+          ASSIGNMENTS_NEXT_WEEK_ID,
+          "assignments",
+        );
+      } else if (s.id !== ASSIGNMENTS_NEXT_WEEK_ID) {
+        assignments = copyForward(previousById, s.id, "assignments");
+      }
       return {
         id: s.id,
         type: "assignments",
         label: s.label,
-        data:
-          copyForward<AssignmentsData>(previousById, s.id, "assignments") ?? {},
+        data: assignments ?? {},
       };
     });
 }
+
+/**
+ * Replaces the stored sections that were edited, leaving the others as they are.
+ * Returns null when an edited section no longer matches the version it was
+ * edited from (`base`), i.e. someone else saved it in the meantime.
+ */
+function mergeSections(
+  stored: SectionData[],
+  edited: SectionData[],
+  base: SectionData[],
+): SectionData[] | null {
+  const merged = [...stored];
+  for (const section of edited) {
+    const index = merged.findIndex((s) => s.id === section.id);
+    const baseSection = base.find((s) => s.id === section.id);
+    const storedJson = JSON.stringify(stored[index]);
+    // Already stored as submitted: a retry after a lost response, not a conflict
+    if (storedJson === JSON.stringify(section)) continue;
+    if (baseSection && storedJson !== JSON.stringify(baseSection)) return null;
+    if (index === -1) merged.push(section);
+    else merged[index] = section;
+  }
+  return merged;
+}
+
+// Saves that may lose the race against other saves before giving up
+const MAX_SAVE_ATTEMPTS = 5;
 
 export const bulletinRoute = new Hono<AppEnv>();
 
@@ -329,7 +377,7 @@ bulletinRoute.post("/generate", async (c) => {
   }
   const serviceDate = body.serviceDate ?? getNextSunday();
 
-  const [template, prevRows] = await Promise.all([
+  const [template, prevRows, weekBefore] = await Promise.all([
     getTemplate(db),
     db
       .select()
@@ -337,9 +385,16 @@ bulletinRoute.post("/generate", async (c) => {
       .where(lt(bulletins.serviceDate, serviceDate))
       .orderBy(desc(bulletins.serviceDate))
       .limit(1),
+    db.query.bulletins.findFirst({
+      where: eq(bulletins.serviceDate, sql`date(${serviceDate}, '-7 days')`),
+    }),
   ]);
 
-  const sections = buildSectionsFromTemplate(template, prevRows[0]?.sections);
+  const sections = buildSectionsFromTemplate(
+    template,
+    prevRows[0]?.sections,
+    weekBefore?.sections,
+  );
 
   try {
     const [newRow] = await db
@@ -419,7 +474,8 @@ bulletinRoute.post("/", async (c) => {
   }
 });
 
-// PUT /api/bulletin/:id — update a bulletin
+// PUT /api/bulletin/:id — update the date and/or the given sections of a bulletin.
+// Sections left out of the body stay as stored.
 bulletinRoute.put("/:id", async (c) => {
   const db = c.get("db");
   const id = Number(c.req.param("id"));
@@ -429,51 +485,71 @@ bulletinRoute.put("/:id", async (c) => {
   const user = c.get("user");
   const body = await c.req.json<{
     serviceDate?: string;
-    sections?: unknown[];
+    sections?: SectionData[];
+    /** The edited sections as they were loaded, to detect saves by others */
+    baseSections?: SectionData[];
   }>();
-
-  const existing = await db.query.bulletins.findFirst({
-    where: eq(bulletins.id, id),
-  });
-  if (!existing) {
-    return c.json({ error: "Bulletin not found" }, 404);
-  }
 
   if (body.serviceDate !== undefined && !DATE_RE.test(body.serviceDate)) {
     return c.json({ error: "serviceDate must be YYYY-MM-DD" }, 400);
   }
 
-  try {
-    await db
-      .update(bulletins)
-      .set({
-        ...(body.serviceDate !== undefined
-          ? { serviceDate: body.serviceDate }
-          : {}),
-        ...(body.sections !== undefined
-          ? { sections: body.sections as SectionData[] }
-          : {}),
-        updatedBy: user.id,
-        updatedAt: sql`(datetime('now'))`,
-      })
+  for (let attempt = 0; attempt < MAX_SAVE_ATTEMPTS; attempt++) {
+    const [existing] = await db
+      // The raw text, so that the write below can compare it as stored
+      .select({ rawSections: sql<string>`${bulletins.sections}` })
+      .from(bulletins)
       .where(eq(bulletins.id, id));
-  } catch (e) {
-    if (isUniqueViolation(e)) {
-      return c.json({ error: "Bulletin for this date already exists" }, 409);
+    if (!existing) {
+      return c.json({ error: "Bulletin not found" }, 404);
     }
-    throw e;
+
+    const sections =
+      body.sections &&
+      mergeSections(
+        JSON.parse(existing.rawSections) as SectionData[],
+        body.sections,
+        body.baseSections ?? [],
+      );
+    if (sections === null) {
+      return c.json({ error: "Section was changed by someone else" }, 409);
+    }
+
+    let updated: typeof bulletins.$inferSelect | undefined;
+    try {
+      [updated] = await db
+        .update(bulletins)
+        .set({
+          ...(body.serviceDate !== undefined
+            ? { serviceDate: body.serviceDate }
+            : {}),
+          ...(sections ? { sections } : {}),
+          updatedBy: user.id,
+          updatedAt: sql`(datetime('now'))`,
+        })
+        .where(
+          and(
+            eq(bulletins.id, id),
+            // Another save between the read and this write would be lost, so
+            // write only over what was read and otherwise merge again
+            sections
+              ? sql`${bulletins.sections} = ${existing.rawSections}`
+              : undefined,
+          ),
+        )
+        .returning();
+    } catch (e) {
+      if (isUniqueViolation(e)) {
+        return c.json({ error: "Bulletin for this date already exists" }, 409);
+      }
+      throw e;
+    }
+    if (updated) {
+      return c.json(toBulletinDetail(updated, await getTemplate(db)));
+    }
   }
 
-  const [template, updated] = await Promise.all([
-    getTemplate(db),
-    db.query.bulletins.findFirst({ where: eq(bulletins.id, id) }),
-  ]);
-
-  if (!updated) {
-    return c.json({ error: "Bulletin not found" }, 404);
-  }
-
-  return c.json(toBulletinDetail(updated, template));
+  return c.json({ error: "Bulletin is being saved by others" }, 503);
 });
 
 // DELETE /api/bulletin/:id — delete a bulletin

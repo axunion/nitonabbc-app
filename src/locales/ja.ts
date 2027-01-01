@@ -124,6 +124,8 @@ export const ja = {
     discardTitle: "変更を破棄しますか？",
     discardDescription: "保存していない変更は失われます。",
     keepEditing: "編集を続ける",
+    sectionConflict:
+      "ほかの人が先にこの欄を保存したため、まだ保存していません。もう一度「保存」を押すと、あなたの内容で上書きします。「キャンセル」を押すと、あなたの入力を取り消して、ほかの人の内容を表示します。",
   },
   worshipTemplate: {
     addItem: "項目を追加",

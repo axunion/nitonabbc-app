@@ -125,6 +125,8 @@ export const en: Dictionary = {
     discardTitle: "Discard your changes?",
     discardDescription: "Unsaved changes will be lost.",
     keepEditing: "Keep editing",
+    sectionConflict:
+      "Someone else saved this section first, so your changes are not saved yet. Press Save again to replace their version with yours, or Cancel to drop your changes and see theirs.",
   },
   worshipTemplate: {
     addItem: "Add Item",
