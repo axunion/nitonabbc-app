@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { getCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
 import { users } from "../db/schema.ts";
+import { needsRenewal, saveSession } from "../session.ts";
 import type { AppEnv, SessionData, User } from "../types.ts";
 
 async function getOrCreateDevUser(
@@ -72,9 +73,18 @@ export const authMiddleware = createMiddleware<AppEnv>(async (c, next) => {
     where: eq(users.id, session.userId),
   });
 
-  // A reinvite unlinks the LINE account, so sessions opened with it must end too
-  if (!row?.isActive || row.lineUserId !== session.lineUserId) {
+  // Reinviting and reactivating replace the token, so a session from before then
+  // (a lost phone) stays ended even after the same LINE account registers again
+  if (!row?.isActive || row.inviteToken !== session.inviteToken) {
     return c.json({ error: "Unauthorized" }, 401);
+  }
+
+  if (needsRenewal(session)) {
+    // Parallel requests renew the same key at once and KV rejects the excess;
+    // the session is valid either way
+    await saveSession(c, sessionId, session).catch((e) =>
+      console.error("Session renewal failed:", e),
+    );
   }
 
   const user: User = {

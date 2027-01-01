@@ -39,6 +39,23 @@ describe("GET /api/auth/login", () => {
     expect(new URL(location).searchParams.get("scope")).toBe("profile");
   });
 
+  it("leaves LINE auto login on by default and turns it off with ?auto=off", async () => {
+    const byDefault = await testApp.request(
+      "http://localhost/api/auth/login",
+      {},
+      createEnv(),
+    );
+    expect(byDefault.headers.get("Location")).not.toContain(
+      "disable_auto_login",
+    );
+    const off = await testApp.request(
+      "http://localhost/api/auth/login?auto=off",
+      {},
+      createEnv(),
+    );
+    expect(off.headers.get("Location")).toContain("disable_auto_login=true");
+  });
+
   it("stores oauth state in KV with 10-minute TTL", async () => {
     const kv = createMockKV();
     const env = createEnv({ SESSION_KV: kv });
@@ -76,17 +93,17 @@ describe("GET /api/auth/callback", () => {
     expect(res.headers.get("Location")).toContain("error=auth_failed");
   });
 
-  it("redirects with auth_failed when state is not found in KV", async () => {
+  it("redirects with state_mismatch when state is not found in KV", async () => {
     const res = await testApp.request(
       "http://localhost/api/auth/callback?code=testcode&state=invalid_state",
       { headers: { Cookie: "oauth_state=invalid_state" } },
       createEnv(),
     );
     expect(res.status).toBe(302);
-    expect(res.headers.get("Location")).toContain("error=auth_failed");
+    expect(res.headers.get("Location")).toContain("error=state_mismatch");
   });
 
-  it("redirects with auth_failed when the oauth_state cookie is missing", async () => {
+  it("redirects with state_mismatch when the oauth_state cookie is missing", async () => {
     const state = "valid_state";
     const kv = createMockKV({ [`oauth_state:${state}`]: "1" });
     const env = createEnv({ SESSION_KV: kv });
@@ -96,10 +113,10 @@ describe("GET /api/auth/callback", () => {
       env,
     );
     expect(res.status).toBe(302);
-    expect(res.headers.get("Location")).toContain("error=auth_failed");
+    expect(res.headers.get("Location")).toContain("error=state_mismatch");
   });
 
-  it("redirects with auth_failed when the oauth_state cookie does not match the query state", async () => {
+  it("redirects with state_mismatch when the oauth_state cookie does not match the query state", async () => {
     const state = "valid_state";
     const kv = createMockKV({ [`oauth_state:${state}`]: "1" });
     const env = createEnv({ SESSION_KV: kv });
@@ -109,8 +126,36 @@ describe("GET /api/auth/callback", () => {
       env,
     );
     expect(res.status).toBe(302);
-    expect(res.headers.get("Location")).toContain("error=auth_failed");
+    expect(res.headers.get("Location")).toContain("error=state_mismatch");
   });
+
+  it.each([
+    ["the state cookie is missing", "code=testcode&", "", true],
+    [
+      "the user cancels on LINE",
+      "error=access_denied&",
+      "oauth_state=invite-abc",
+      true,
+    ],
+    ["the state has expired", "code=testcode&", "", false],
+  ])(
+    "asks to reopen the invite link when an invite flow fails because %s",
+    async (_, query, cookie, stored) => {
+      const kv = createMockKV(
+        stored
+          ? { "oauth_state:invite-abc": JSON.stringify({ inviteToken: "tok" }) }
+          : {},
+      );
+      const res = await testApp.request(
+        `http://localhost/api/auth/callback?${query}state=invite-abc`,
+        { headers: { Cookie: cookie } },
+        createEnv({ SESSION_KV: kv }),
+      );
+      expect(res.status).toBe(302);
+      expect(res.headers.get("Location")).toBe("/?error=invite_interrupted");
+      expect(res.headers.get("Set-Cookie") ?? "").not.toContain("session_id=");
+    },
+  );
 
   it("redirects with auth_failed when LINE token exchange fails", async () => {
     const state = "valid_state";
@@ -213,7 +258,9 @@ describe("GET /api/auth/callback", () => {
     // Verify LINE was linked and session stored
     expect(kv.put).toHaveBeenCalledWith(
       expect.stringMatching(/^session:/),
-      expect.stringContaining(`"userId":${inviteUser.id}`),
+      expect.stringContaining(
+        `"userId":${inviteUser.id},"inviteToken":"invite-token-abc"`,
+      ),
       { expirationTtl: 60 * 60 * 24 * 30 },
     );
   });
@@ -303,7 +350,7 @@ describe("GET /api/auth/callback", () => {
     expect(res.headers.get("Set-Cookie")).toContain("session_id=");
     expect(kv.put).toHaveBeenCalledWith(
       expect.stringMatching(/^session:/),
-      expect.stringContaining(`"userId":${user.id}`),
+      expect.stringContaining(`"userId":${user.id},"inviteToken":"tok_user"`),
       { expirationTtl: 60 * 60 * 24 * 30 },
     );
   });
@@ -365,7 +412,7 @@ describe("GET /api/auth/me", () => {
     const kv = createMockKV({
       "session:sid": JSON.stringify({
         userId: user.id,
-        lineUserId: "U1234",
+        inviteToken: "tok_inactive",
         role: "member",
       }),
     });
@@ -378,27 +425,26 @@ describe("GET /api/auth/me", () => {
   });
 
   it.each([
-    ["unlinked by a reinvite", null],
-    ["relinked to another LINE account", "U_correct"],
+    ["issued before the invite token changed", { inviteToken: "tok_old" }],
+    ["that carries no invite token", {}],
   ])(
-    "returns 401 when the member was %s after login",
-    async (_, lineUserId) => {
+    "returns 401 for a session %s, even with the same LINE account",
+    async (_, session) => {
       const [user] = await db
         .insert(schema.users)
         .values({
           name: "Reinvited User",
-          role: "member",
-          lineUserId,
-          inviteToken: "tok_reinvited",
-          inviteUsed: lineUserId !== null,
-          isActive: true,
+          lineUserId: "U1234",
+          inviteToken: "tok_new",
+          inviteUsed: true,
         })
         .returning();
       const kv = createMockKV({
         "session:sid": JSON.stringify({
           userId: user.id,
-          lineUserId: "U_wrong",
+          lineUserId: "U1234",
           role: "member",
+          ...session,
         }),
       });
       const res = await testApp.request(
@@ -425,7 +471,7 @@ describe("GET /api/auth/me", () => {
     const kv = createMockKV({
       "session:sid": JSON.stringify({
         userId: user.id,
-        lineUserId: "U1234",
+        inviteToken: "tok_user",
         role: "member",
       }),
     });
@@ -440,6 +486,85 @@ describe("GET /api/auth/me", () => {
       id: user.id,
       name: "Test User",
       role: "member",
+    });
+  });
+
+  describe("session renewal", () => {
+    const DAY_MS = 24 * 60 * 60 * 1000;
+
+    async function requestMe(
+      renewedAt: number,
+      {
+        isActive = true,
+        inviteToken = "tok_user",
+        putFails = false,
+      }: { isActive?: boolean; inviteToken?: string; putFails?: boolean } = {},
+    ) {
+      const [user] = await db
+        .insert(schema.users)
+        .values({
+          name: "Test User",
+          lineUserId: "U1234",
+          inviteToken,
+          inviteUsed: true,
+          isActive,
+        })
+        .returning();
+      const kv = createMockKV({
+        "session:sid": JSON.stringify({
+          userId: user.id,
+          inviteToken: "tok_user",
+          role: "member",
+          renewedAt,
+        }),
+      });
+      if (putFails) vi.mocked(kv.put).mockRejectedValue(new Error("429"));
+      const res = await testApp.request(
+        "http://localhost/api/auth/me",
+        { headers: { Cookie: "session_id=sid" } },
+        createEnv({ SESSION_KV: kv }),
+      );
+      return { res, kv };
+    }
+
+    it("extends a session last renewed over a day ago", async () => {
+      const { res, kv } = await requestMe(Date.now() - 2 * DAY_MS);
+      expect(res.status).toBe(200);
+      expect(kv.put).toHaveBeenCalledWith(
+        "session:sid",
+        expect.stringContaining('"renewedAt":'),
+        { expirationTtl: 60 * 60 * 24 * 30 },
+      );
+      const setCookie = res.headers.get("Set-Cookie") ?? "";
+      expect(setCookie).toContain("session_id=sid");
+      expect(setCookie).toContain("HttpOnly");
+    });
+
+    it("still serves the request when the renewal write fails", async () => {
+      const { res } = await requestMe(Date.now() - 2 * DAY_MS, {
+        putFails: true,
+      });
+      expect(res.status).toBe(200);
+    });
+
+    it.each([
+      ["deactivated", { isActive: false }],
+      ["reinvited", { inviteToken: "tok_new" }],
+    ])(
+      "does not extend the session of a member who was %s",
+      async (_, opts) => {
+        const { res, kv } = await requestMe(Date.now() - 2 * DAY_MS, opts);
+        expect(res.status).toBe(401);
+        expect(kv.put).not.toHaveBeenCalled();
+        expect(res.headers.get("Set-Cookie")).toBeNull();
+      },
+    );
+
+    it("does not write again within a day", async () => {
+      const { res, kv } = await requestMe(Date.now() - DAY_MS / 2);
+      expect(res.status).toBe(200);
+      expect(kv.put).not.toHaveBeenCalled();
+      expect(res.headers.get("Set-Cookie")).toBeNull();
     });
   });
 

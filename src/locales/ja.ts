@@ -14,6 +14,9 @@ export const ja = {
     save: "保存",
     close: "閉じる",
     error: "エラーが発生しました",
+    loadError:
+      "画面を表示できませんでした。電波の状態を確かめて、下のボタンを押してください。何度も続くときは、管理者にご連絡ください",
+    reload: "もう一度読み込む",
     skipToContent: "コンテンツへスキップ",
     back: "戻る",
   },
@@ -22,10 +25,17 @@ export const ja = {
     lineLogin: "LINEでログイン",
     errorInvalidInvite:
       "招待リンクが無効です。管理者に再発行を依頼してください",
-    errorLineAlreadyLinked: "このLINEアカウントは別のメンバーに連携済みです",
+    errorInviteUsed:
+      "この招待リンクは登録済みです。登録したご本人は、下のボタンでログインしてください。まだ登録していない方は、管理者にご連絡ください",
+    errorLineAlreadyLinked:
+      "このLINEアカウントは別のメンバーに連携済みです。管理者にご連絡ください",
     errorNotRegistered:
-      "名簿に登録されていません。管理者にお問い合わせください",
+      "このLINEアカウントではログインできません。管理者から招待リンクが届いている方は、いちばん新しいリンクを開いてください。届いていない方は、管理者にご連絡ください",
     errorAuthFailed: "ログインに失敗しました。もう一度お試しください",
+    errorStateMismatch:
+      "ログインできませんでした。LINEのトークにあるリンクからこのページを開き直すか、下のボタンでもう一度お試しください",
+    errorInviteInterrupted:
+      "登録がまだ終わっていません。LINEのトークにある招待リンクを、もう一度開いてください。何度も続くときは、管理者にご連絡ください",
   },
   tabbar: {
     church: "教会",
@@ -43,8 +53,6 @@ export const ja = {
     installApp: "アプリをインストール",
     installDescription: "ホーム画面に追加すると、アプリのように使えます",
     installButton: "インストール",
-    installIosGuide:
-      "画面下の共有ボタン（□↑）をタップし、「ホーム画面に追加」を選択してください",
   },
   dashboard: {
     bulletin: "週報",

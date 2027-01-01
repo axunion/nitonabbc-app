@@ -51,6 +51,7 @@ describe("GET /api/invite/:token", () => {
       { expirationTtl: 600 },
     );
     const state = new URL(location).searchParams.get("state");
+    expect(state).toMatch(/^invite-/);
     const setCookie = res.headers.get("Set-Cookie") ?? "";
     expect(setCookie).toContain(`oauth_state=${state}`);
     expect(setCookie).toContain("HttpOnly");
@@ -98,12 +99,12 @@ describe("GET /api/invite/:token", () => {
     expect(res.headers.get("Location")).toContain("error=invalid_invite");
   });
 
-  it("redirects with invalid_invite when LINE account is already linked", async () => {
+  it("redirects with invite_used, without starting a login or a session, when the link was already used to register", async () => {
     await db.insert(schema.users).values({
       name: "Linked",
       lineUserId: "U_already_linked",
       inviteToken: "linked-token",
-      inviteUsed: false,
+      inviteUsed: true,
       isActive: true,
     });
     const res = await testApp.request(
@@ -112,6 +113,23 @@ describe("GET /api/invite/:token", () => {
       createEnv(),
     );
     expect(res.status).toBe(302);
+    expect(res.headers.get("Location")).toBe("/?error=invite_used");
+    expect(res.headers.get("Set-Cookie")).toBeNull();
+  });
+
+  it("redirects with invalid_invite when a registered member was deactivated", async () => {
+    await db.insert(schema.users).values({
+      name: "Deactivated",
+      lineUserId: "U_deactivated",
+      inviteToken: "deactivated-token",
+      inviteUsed: true,
+      isActive: false,
+    });
+    const res = await testApp.request(
+      "http://localhost/api/invite/deactivated-token",
+      {},
+      createEnv(),
+    );
     expect(res.headers.get("Location")).toContain("error=invalid_invite");
   });
 });

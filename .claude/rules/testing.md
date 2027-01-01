@@ -70,7 +70,7 @@ it("example", async () => {
     inviteToken: "tok", inviteUsed: true, isActive: true,
   }).returning();
   const kv = createMockKV({
-    "session:sid": JSON.stringify({ userId: user.id, lineUserId: "U1", role: "admin" }),
+    "session:sid": JSON.stringify({ userId: user.id, inviteToken: "tok", role: "admin" }),
   });
   const res = await testApp.request(
     "http://localhost/api/admin/members",

@@ -39,7 +39,7 @@ async function seedMemberSession() {
   const kv = createMockKV({
     "session:member_sid": JSON.stringify({
       userId: user.id,
-      lineUserId: "U_member",
+      inviteToken: "member_token",
       role: "member",
     }),
   });

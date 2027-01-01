@@ -1,9 +1,6 @@
-export function isIos(): boolean {
-  return /iphone|ipad|ipod/i.test(navigator.userAgent);
-}
-
-export function isStandalone(): boolean {
-  return window.matchMedia("(display-mode: standalone)").matches;
+/** LINE's in-app browser, where members normally open the app. */
+export function isLineBrowser(): boolean {
+  return /\bLine\//.test(navigator.userAgent);
 }
 
 const desktopQuery = window.matchMedia("(min-width: 900px)");

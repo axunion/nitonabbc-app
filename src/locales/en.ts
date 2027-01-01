@@ -16,6 +16,9 @@ export const en: Dictionary = {
     save: "Save",
     close: "Close",
     error: "An error occurred",
+    loadError:
+      "Could not show this page. Check your connection and press the button below. If this keeps happening, please contact an admin",
+    reload: "Reload",
     skipToContent: "Skip to content",
     back: "Back",
   },
@@ -24,10 +27,17 @@ export const en: Dictionary = {
     lineLogin: "Login with LINE",
     errorInvalidInvite:
       "This invite link is invalid. Ask an admin to reissue it",
+    errorInviteUsed:
+      "This invite link has already been used. If you registered with it, log in with the button below. If you have not registered yet, please contact an admin",
     errorLineAlreadyLinked:
-      "This LINE account is already linked to another member",
-    errorNotRegistered: "You are not registered. Please contact an admin",
+      "This LINE account is already linked to another member. Please contact an admin",
+    errorNotRegistered:
+      "This LINE account cannot log in. If an admin sent you an invite link, open the newest one. If you have no invite link, please contact an admin",
     errorAuthFailed: "Login failed. Please try again",
+    errorStateMismatch:
+      "Could not log you in. Open this page again from the link in your LINE chat, or try again with the button below",
+    errorInviteInterrupted:
+      "Your registration is not finished yet. Open the invite link in your LINE chat again. If this keeps happening, please contact an admin",
   },
   tabbar: {
     church: "Church",
@@ -45,8 +55,6 @@ export const en: Dictionary = {
     installApp: "Install App",
     installDescription: "Add to home screen to use it like an app",
     installButton: "Install",
-    installIosGuide:
-      'Tap the share button (□↑) at the bottom of the screen, then select "Add to Home Screen"',
   },
   dashboard: {
     bulletin: "Bulletin",

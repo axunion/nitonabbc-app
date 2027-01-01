@@ -4,10 +4,12 @@ import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { users } from "../db/schema.ts";
 import { authMiddleware } from "../middleware/auth.ts";
+import { saveSession } from "../session.ts";
 import type { AppEnv } from "../types.ts";
 
-const SESSION_TTL = 60 * 60 * 24 * 30;
 export const OAUTH_STATE_TTL = 600;
+// Tells an invite flow apart even after its state has expired from KV
+export const INVITE_STATE_PREFIX = "invite-";
 
 // Binds the OAuth state to the browser that started the flow, so a callback
 // completed in a different browser (login CSRF / session fixation) is rejected.
@@ -23,23 +25,19 @@ export function setOAuthStateCookie(c: Context<AppEnv>, state: string): void {
 
 async function issueSession(
   c: Context<AppEnv>,
-  userId: number,
-  lineUserId: string,
-  role: "admin" | "member",
+  user: typeof users.$inferSelect,
 ): Promise<void> {
-  const sessionId = crypto.randomUUID();
-  await c.env.SESSION_KV.put(
-    `session:${sessionId}`,
-    JSON.stringify({ userId, lineUserId, role }),
-    { expirationTtl: SESSION_TTL },
-  );
-  setCookie(c, "session_id", sessionId, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "Lax",
-    path: "/",
-    maxAge: SESSION_TTL,
+  await saveSession(c, crypto.randomUUID(), {
+    userId: user.id,
+    inviteToken: user.inviteToken,
+    role: user.role,
   });
+}
+
+/** Returns the invite token of an invite flow, or null for a normal login (stored as "1"). */
+function parseInviteToken(storedState: string): string | null {
+  if (storedState === "1") return null;
+  return (JSON.parse(storedState) as { inviteToken: string }).inviteToken;
 }
 
 export const authRoute = new Hono<AppEnv>();
@@ -59,6 +57,8 @@ authRoute.get("/login", async (c) => {
     state,
     scope: "profile",
   });
+  // Retrying with auto login on would fail the same way again
+  if (c.req.query("auto") === "off") params.set("disable_auto_login", "true");
 
   return c.redirect(
     `https://access.line.me/oauth2/v2.1/authorize?${params.toString()}`,
@@ -70,35 +70,31 @@ authRoute.get("/callback", async (c) => {
   const { code, state } = c.req.query();
 
   // Failures redirect to the login screen with ?error= so end users see a
-  // localized toast instead of a raw JSON response (also covers the user
-  // cancelling on the LINE consent screen, which omits code/state).
+  // localized message instead of a raw JSON response. The login button cannot
+  // finish an invite, so a failed invite flow asks to open the link again.
+  const isInvite = state?.startsWith(INVITE_STATE_PREFIX);
+  const fail = (error: "auth_failed" | "state_mismatch") =>
+    c.redirect(`/?error=${isInvite ? "invite_interrupted" : error}`);
+
+  // Also covers the user cancelling on the LINE consent screen, which omits code
   if (!code || !state) {
-    return c.redirect("/?error=auth_failed");
+    return fail("auth_failed");
   }
 
   // The state cookie binds this callback to the browser that started the flow.
+  // LINE's auto login can come back in another browser, which looks the same.
   const cookieState = getCookie(c, "oauth_state");
   deleteCookie(c, "oauth_state", { path: "/" });
   if (!cookieState || cookieState !== state) {
-    return c.redirect("/?error=auth_failed");
+    return fail("state_mismatch");
   }
 
   const storedState = await c.env.SESSION_KV.get(`oauth_state:${state}`);
   if (!storedState) {
-    return c.redirect("/?error=auth_failed");
+    return fail("state_mismatch");
   }
   await c.env.SESSION_KV.delete(`oauth_state:${state}`);
-
-  // Determine if this is an invite flow
-  let inviteToken: string | null = null;
-  if (storedState !== "1") {
-    try {
-      const parsed = JSON.parse(storedState) as { inviteToken?: string };
-      inviteToken = parsed.inviteToken ?? null;
-    } catch {
-      // Not JSON, treat as normal login
-    }
-  }
+  const inviteToken = parseInviteToken(storedState);
 
   const redirectUri = new URL("/api/auth/callback", c.req.url).toString();
 
@@ -115,7 +111,7 @@ authRoute.get("/callback", async (c) => {
   });
 
   if (!tokenRes.ok) {
-    return c.redirect("/?error=auth_failed");
+    return fail("auth_failed");
   }
 
   const tokenData = (await tokenRes.json()) as { access_token: string };
@@ -125,7 +121,7 @@ authRoute.get("/callback", async (c) => {
   });
 
   if (!profileRes.ok) {
-    return c.redirect("/?error=auth_failed");
+    return fail("auth_failed");
   }
 
   const profile = (await profileRes.json()) as { userId: string };
@@ -162,7 +158,7 @@ authRoute.get("/callback", async (c) => {
       return c.redirect("/?error=invalid_invite");
     }
 
-    await issueSession(c, claimed.id, profile.userId, claimed.role);
+    await issueSession(c, claimed);
     return c.redirect("/");
   }
 
@@ -175,7 +171,7 @@ authRoute.get("/callback", async (c) => {
     return c.redirect("/?error=not_registered");
   }
 
-  await issueSession(c, row.id, profile.userId, row.role);
+  await issueSession(c, row);
   return c.redirect("/");
 });
 

@@ -39,7 +39,7 @@ async function seedAdminEnv() {
   const kv = createMockKV({
     "session:admin_sid": JSON.stringify({
       userId: admin.id,
-      lineUserId: "U_admin",
+      inviteToken: "admin_token",
       role: "admin",
     }),
   });
@@ -61,7 +61,7 @@ async function seedMemberEnv() {
   const kv = createMockKV({
     "session:member_sid": JSON.stringify({
       userId: member.id,
-      lineUserId: "U_member",
+      inviteToken: "member_token",
       role: "member",
     }),
   });

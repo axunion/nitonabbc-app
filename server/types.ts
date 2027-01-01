@@ -12,8 +12,11 @@ export type User = {
 
 export type SessionData = {
   userId: number;
-  lineUserId: string;
+  /** The member's token at login. Replacing it on the user ends the session. */
+  inviteToken: string;
   role: UserRole;
+  /** Epoch ms of the last write. */
+  renewedAt: number;
 };
 
 export type AppEnv = {

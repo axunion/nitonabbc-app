@@ -40,7 +40,7 @@ async function seedAdminAndEnv() {
   const kv = createMockKV({
     "session:admin_sid": JSON.stringify({
       userId: admin.id,
-      lineUserId: "U_admin",
+      inviteToken: "admin_token",
       role: "admin",
     }),
   });
@@ -62,7 +62,7 @@ async function seedMemberAndEnv() {
   const kv = createMockKV({
     "session:member_sid": JSON.stringify({
       userId: member.id,
-      lineUserId: "U_member",
+      inviteToken: "member_token",
       role: "member",
     }),
   });
@@ -431,7 +431,7 @@ describe("POST /api/admin/members/:id/reactivate", () => {
     expect(row?.inviteUsed).toBe(false);
   });
 
-  it("keeps the LINE link and token of a member who had already signed in", async () => {
+  it("keeps the LINE link but ends the old sessions of a member who had already signed in", async () => {
     const { env } = await seedAdminAndEnv();
     const [target] = await db
       .insert(schema.users)
@@ -443,6 +443,15 @@ describe("POST /api/admin/members/:id/reactivate", () => {
         isActive: false,
       })
       .returning();
+    await env.SESSION_KV.put(
+      "session:lost_phone",
+      JSON.stringify({
+        userId: target.id,
+        inviteToken: "tok_used",
+        role: "member",
+        renewedAt: Date.now(),
+      }),
+    );
 
     await testApp.request(
       `http://localhost/api/admin/members/${target.id}/reactivate`,
@@ -454,8 +463,14 @@ describe("POST /api/admin/members/:id/reactivate", () => {
       .select()
       .from(schema.users)
       .where(eq(schema.users.id, target.id));
-    expect(row?.inviteToken).toBe("tok_used");
     expect(row?.lineUserId).toBe("U_target");
+    expect(row?.inviteUsed).toBe(true);
+    const me = await testApp.request(
+      "http://localhost/api/auth/me",
+      { headers: { Cookie: "session_id=lost_phone" } },
+      env,
+    );
+    expect(me.status).toBe(401);
   });
 
   it("leaves an already-active member's pending invite untouched", async () => {
@@ -522,6 +537,15 @@ describe("POST /api/admin/members/:id/reinvite", () => {
         inviteUsed: true,
       })
       .returning();
+    await env.SESSION_KV.put(
+      "session:lost_phone",
+      JSON.stringify({
+        userId: target.id,
+        inviteToken: "old_token",
+        role: "member",
+        renewedAt: Date.now(),
+      }),
+    );
 
     const res = await testApp.request(
       `http://localhost/api/admin/members/${target.id}/reinvite`,
@@ -537,5 +561,17 @@ describe("POST /api/admin/members/:id/reinvite", () => {
     });
     // New token must differ from old
     expect((json as { inviteToken: string }).inviteToken).not.toBe("old_token");
+
+    // The same LINE account registering again must not revive the old session
+    await db
+      .update(schema.users)
+      .set({ lineUserId: "U_old", inviteUsed: true })
+      .where(eq(schema.users.id, target.id));
+    const me = await testApp.request(
+      "http://localhost/api/auth/me",
+      { headers: { Cookie: "session_id=lost_phone" } },
+      env,
+    );
+    expect(me.status).toBe(401);
   });
 });
