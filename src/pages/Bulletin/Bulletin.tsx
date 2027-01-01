@@ -44,6 +44,8 @@ export function Bulletin() {
   const [editingSectionId, setEditingSectionId] = createSignal<string | null>(
     null,
   );
+  // The section being edited was saved by someone else first; shown until resolved
+  const [conflict, setConflict] = createSignal(false);
   // Non-null while the date editor is open
   const [dateDraft, setDateDraft] = createSignal<string | null>(null);
   const [savingDate, setSavingDate] = createSignal(false);
@@ -60,6 +62,7 @@ export function Bulletin() {
   function discardEdits() {
     form.resetToExisting();
     setEditingSectionId(null);
+    setConflict(false);
   }
 
   // Run `action` right away, or after confirming that unsaved edits may be lost
@@ -95,13 +98,29 @@ export function Bulletin() {
         form.resetToExisting();
       }
       setEditingSectionId(sectionId);
+      setConflict(false);
     });
   };
 
   const handleSectionSave = async () => {
     const savedId = editingSectionId();
     const result = await form.save();
-    if (result.ok) {
+    if (result.conflict) {
+      // Load the other person's version. The edits stay on screen, and saving
+      // again overwrites that version.
+      try {
+        await form.reload();
+      } catch {
+        showToast(t("common.error"), "error");
+        return;
+      }
+      flush();
+      if (savedId && editingSectionId() === savedId) {
+        form.rebaseEdit(savedId);
+        setConflict(true);
+      }
+    } else if (result.ok) {
+      setConflict(false);
       // Stay open if the user typed more or moved to another section meanwhile.
       // isDirty() reads signals that save() has just written, so apply them first.
       flush();
@@ -381,6 +400,11 @@ export function Bulletin() {
                                   }
                                 />
                               </div>
+                              <Show when={conflict()}>
+                                <p class={styles.conflict} role="alert">
+                                  {t("bulletin.sectionConflict")}
+                                </p>
+                              </Show>
                               <div class={styles.sectionActions}>
                                 <button
                                   type="button"

@@ -46,7 +46,7 @@ then:
 1. Add a branch for the type in each of these; the typecheck doesn't catch every missing one:
    - `isValidSection` and `sanitizeTemplate` in `server/routes/bulletinTemplate.ts`
    - `buildSectionsFromTemplate` in `server/routes/bulletin.ts` (unhandled types fall through to `assignments`)
-   - `normalizeSections` in `src/pages/Bulletin/hooks/useBulletinForm.ts` (unlisted types are dropped, and lost on the next save)
+   - `normalizeSections` in `src/pages/Bulletin/hooks/useBulletinForm.ts` (unlisted types are dropped from the page)
    - `hasSectionViewContent` in `src/utils/bulletin.ts`
 2. Add test cases for the new type to `bulletin.test.ts` (generation, progress) and `bulletinTemplate.test.ts` (validation, sanitizing) in `server/routes/__tests__/`
 3. Add the section to `DEFAULT_TEMPLATE` in `server/routes/bulletinTemplateDefaults.ts` and update the §5 catalog / §8 default listing in `docs/bulletin.md`

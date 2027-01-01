@@ -388,6 +388,16 @@
   flex-shrink: 0;
 }
 
+.conflict {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--field-radius);
+  background: var(--color-destructive-50);
+  color: var(--color-destructive-700);
+  font-size: var(--type-body);
+  line-height: var(--leading-normal);
+}
+
 .sectionActions {
   display: flex;
   justify-content: flex-end;

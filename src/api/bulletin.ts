@@ -1,5 +1,6 @@
 import type { ApiError } from "@/types/api.ts";
 import type {
+  AnySection,
   BulletinDetail,
   BulletinListResponse,
   SectionData,
@@ -52,10 +53,13 @@ export async function resetTemplate(): Promise<{
 
 type BulletinPayload = {
   serviceDate?: string;
+  /** Only the edited sections; the others stay as stored. */
   sections?: SectionData[];
+  /** The edited sections as loaded. The save fails with 409 if someone else changed them since. */
+  baseSections?: AnySection[];
 };
 
-/** `status` is the HTTP status on failure (e.g. 409 when the date is taken); absent on network errors. */
+/** `status` is the HTTP status on failure (e.g. 409 when the date is taken or a section was changed by someone else); absent on network errors. */
 type MutationResult = { ok: boolean; id?: number; status?: number };
 
 async function mutate(url: string, init: RequestInit): Promise<MutationResult> {

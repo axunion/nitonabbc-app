@@ -66,6 +66,10 @@ function normalizeSections(sections: AnySection[]): SectionData[] {
     });
 }
 
+// `base` is the stored section the edit started from, which the server compares
+// with its copy to notice that someone else saved the section in the meantime.
+type SectionEdit = { section: SectionData; base: AnySection };
+
 export function useBulletinForm() {
   const params = useParams<{ id: string }>();
 
@@ -80,12 +84,12 @@ export function useBulletinForm() {
   // Unsaved edits by section id, kept apart from the server copy so that a
   // (re)load finishing while the user types can't overwrite them. Section ids
   // repeat across bulletins, so another bulletin starts empty.
-  const [edits, setEdits] = createSignal<Record<string, SectionData>>(() => {
+  const [edits, setEdits] = createSignal<Record<string, SectionEdit>>(() => {
     void params.id;
     return {};
   });
   const sections = createMemo(() =>
-    loadedSections().map((s) => edits()[s.id] ?? s),
+    loadedSections().map((s) => edits()[s.id]?.section ?? s),
   );
   const [submitting, setSubmitting] = createSignal(false);
   // Bumped by each reload and save, so a slow older response can be told apart
@@ -115,9 +119,14 @@ export function useBulletinForm() {
     updater: (s: SectionData) => SectionData,
   ) {
     setEdits((prev) => {
+      const edit = prev[sectionId];
       const current =
-        prev[sectionId] ?? loadedSections().find((s) => s.id === sectionId);
-      return current ? { ...prev, [sectionId]: updater(current) } : prev;
+        edit?.section ?? loadedSections().find((s) => s.id === sectionId);
+      const base =
+        edit?.base ?? existing().sections.find((s) => s.id === sectionId);
+      return current && base
+        ? { ...prev, [sectionId]: { section: updater(current), base } }
+        : prev;
     });
   }
 
@@ -363,25 +372,47 @@ export function useBulletinForm() {
   const totalItems = () => existing().totalItems;
   const filledItems = () => existing().filledItems;
 
-  async function save(): Promise<{ ok: boolean }> {
+  /** Saves the edited sections only. `conflict` means someone else saved one of them first. */
+  async function save(): Promise<{ ok: boolean; conflict?: boolean }> {
     setSubmitting(true);
-    const saved = sections();
+    const saved = Object.values(edits());
     const id = params.id;
-    const result = await updateBulletin(id, { sections: saved });
+    const result = await updateBulletin(id, {
+      sections: saved.map((e) => e.section),
+      baseSections: saved.map((e) => e.base),
+    });
     // The saved sections are the new baseline even if the following reload
     // fails; otherwise the next reset would bring the old ones back
     if (result.ok && id === params.id) {
       serverRevision++;
-      setExisting((prev) => ({ ...prev, sections: saved }));
+      const savedById = new Map(saved.map((e) => [e.section.id, e.section]));
+      setExisting((prev) => ({
+        ...prev,
+        sections: prev.sections.map((s) => savedById.get(s.id) ?? s),
+      }));
       // Keep only what was typed while the request was running
       setEdits((prev) =>
         Object.fromEntries(
-          Object.entries(prev).filter(([, s]) => !saved.includes(s)),
+          Object.entries(prev)
+            .filter(([, e]) => !saved.includes(e))
+            .map(([key, e]) => [
+              key,
+              { ...e, base: savedById.get(key) ?? e.base },
+            ]),
         ),
       );
     }
     setSubmitting(false);
-    return { ok: result.ok };
+    return { ok: result.ok, conflict: result.status === 409 };
+  }
+
+  /** Makes the loaded section the base of its unsaved edit, so that the next save overwrites it. */
+  function rebaseEdit(sectionId: string) {
+    setEdits((prev) => {
+      const edit = prev[sectionId];
+      const base = existing().sections.find((s) => s.id === sectionId);
+      return edit && base ? { ...prev, [sectionId]: { ...edit, base } } : prev;
+    });
   }
 
   return {
@@ -395,6 +426,7 @@ export function useBulletinForm() {
     filledItems,
     reload,
     resetToExisting,
+    rebaseEdit,
     updateWorshipDetails,
     updateWorshipFieldValue,
     addAnnouncement,

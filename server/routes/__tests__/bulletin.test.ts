@@ -503,6 +503,139 @@ describe("PUT /api/bulletin/:id", () => {
   });
 });
 
+describe("PUT /api/bulletin/:id — concurrent section edits", () => {
+  const verse = (text: string) => ({
+    id: "verse",
+    type: "weekly-verse",
+    label: "今週のみことば",
+    data: { reference: "", text },
+  });
+  const song = (title: string) => ({
+    id: "song",
+    type: "monthly-song",
+    label: "今月の歌",
+    data: { title, lyrics: "" },
+  });
+
+  async function seedTwoSections() {
+    const { user, env } = await seedMemberAndEnv();
+    const [bulletin] = await db
+      .insert(schema.bulletins)
+      .values({
+        serviceDate: "2025-01-05",
+        sections: [verse("old"), song("old")] as never,
+        createdBy: user.id,
+        updatedBy: user.id,
+      })
+      .returning();
+    const put = (body: unknown) =>
+      testApp.request(
+        `http://localhost/api/bulletin/${bulletin.id}`,
+        {
+          method: "PUT",
+          headers: { ...memberHeaders, "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        },
+        env,
+      );
+    const storedSections = async () =>
+      (
+        await db.query.bulletins.findFirst({
+          where: (b, { eq }) => eq(b.id, bulletin.id),
+        })
+      )?.sections;
+    return { put, storedSections };
+  }
+
+  it("keeps a section someone else saved when another section is saved", async () => {
+    const { put, storedSections } = await seedTwoSections();
+
+    // Both members loaded the "old" sections; each saves only their own
+    await put({ sections: [verse("A")], baseSections: [verse("old")] });
+    const res = await put({
+      sections: [song("B")],
+      baseSections: [song("old")],
+    });
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      sections: [verse("A"), song("B")],
+    });
+    expect(await storedSections()).toEqual([verse("A"), song("B")]);
+  });
+
+  it("keeps both sections when the two requests overlap", async () => {
+    const { put, storedSections } = await seedTwoSections();
+
+    const responses = await Promise.all([
+      put({ sections: [verse("A")], baseSections: [verse("old")] }),
+      put({ sections: [song("B")], baseSections: [song("old")] }),
+    ]);
+
+    expect(responses.map((r) => r.status)).toEqual([200, 200]);
+    expect(await storedSections()).toEqual([verse("A"), song("B")]);
+  });
+
+  it("returns 409 and saves nothing when the same section changed since it was loaded", async () => {
+    const { put, storedSections } = await seedTwoSections();
+
+    await put({ sections: [verse("A")], baseSections: [verse("old")] });
+    const res = await put({
+      sections: [verse("B"), song("B")],
+      baseSections: [verse("old"), song("old")],
+    });
+
+    expect(res.status).toBe(409);
+    expect(await storedSections()).toEqual([verse("A"), song("old")]);
+  });
+
+  it("accepts only one of two overlapping saves of the same section", async () => {
+    const { put, storedSections } = await seedTwoSections();
+
+    const responses = await Promise.all([
+      put({ sections: [verse("A")], baseSections: [verse("old")] }),
+      put({ sections: [verse("B")], baseSections: [verse("old")] }),
+    ]);
+
+    expect(responses.map((r) => r.status).sort()).toEqual([200, 409]);
+    const winner = responses[0].status === 200 ? "A" : "B";
+    expect(await storedSections()).toEqual([verse(winner), song("old")]);
+  });
+
+  it("accepts a retry of a save that was already stored", async () => {
+    const { put, storedSections } = await seedTwoSections();
+    const body = { sections: [verse("A")], baseSections: [verse("old")] };
+
+    await put(body);
+    const res = await put(body);
+
+    expect(res.status).toBe(200);
+    expect(await storedSections()).toEqual([verse("A"), song("old")]);
+  });
+
+  it("overwrites the same section once the latest version is the base", async () => {
+    const { put, storedSections } = await seedTwoSections();
+
+    await put({ sections: [verse("A")], baseSections: [verse("old")] });
+    const res = await put({
+      sections: [verse("B")],
+      baseSections: [verse("A")],
+    });
+
+    expect(res.status).toBe(200);
+    expect(await storedSections()).toEqual([verse("B"), song("old")]);
+  });
+
+  it("leaves the sections alone when only the date changes", async () => {
+    const { put, storedSections } = await seedTwoSections();
+
+    const res = await put({ serviceDate: "2025-01-12" });
+
+    expect(res.status).toBe(200);
+    expect(await storedSections()).toEqual([verse("old"), song("old")]);
+  });
+});
+
 // --- DELETE /api/bulletin/:id ---
 
 describe("DELETE /api/bulletin/:id", () => {
