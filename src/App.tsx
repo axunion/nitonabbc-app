@@ -11,7 +11,18 @@ import styles from "./App.module.css";
 // Without a boundary, an uncaught error halts the app on a blank screen
 function AppError() {
   const { t } = useLocale();
-  return <p class={styles.error}>{t("common.error")}</p>;
+  return (
+    <div class={styles.error} role="alert">
+      <p class={styles.errorMessage}>{t("common.loadError")}</p>
+      <button
+        type="button"
+        class={styles.reloadButton}
+        onClick={() => window.location.reload()}
+      >
+        {t("common.reload")}
+      </button>
+    </div>
+  );
 }
 
 function App(props: RouteSectionProps) {

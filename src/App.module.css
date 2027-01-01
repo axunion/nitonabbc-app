@@ -1,3 +1,24 @@
 .error {
-  composes: loadingText from "./styles/shared.module.css";
+  composes: pageContainer from "./styles/shared.module.css";
+  gap: var(--space-6);
+}
+
+/* Doubled to win over pageContainer's padding in lazily loaded page styles */
+.error.error {
+  padding-top: var(--space-12);
+}
+
+.errorMessage {
+  margin: 0;
+  max-width: 360px;
+  font-size: var(--type-body);
+  line-height: var(--leading-normal);
+  color: var(--color-gray-800);
+  text-align: center;
+  text-wrap: balance;
+  word-break: auto-phrase;
+}
+
+.reloadButton {
+  composes: pairedSubmit from "./styles/shared.module.css";
 }

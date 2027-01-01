@@ -156,13 +156,6 @@
   margin: 0;
 }
 
-.installGuide {
-  font-size: var(--type-subhead);
-  color: var(--color-text-muted);
-  margin: 0;
-  line-height: var(--leading-normal);
-}
-
 .installButton {
   align-self: flex-start;
   background: var(--color-primary);

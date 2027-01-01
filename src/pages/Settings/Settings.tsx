@@ -10,7 +10,6 @@ import type { Locale } from "@/locales/index.ts";
 import { useAuth } from "@/store/AuthContext.tsx";
 import { useLocale } from "@/store/LocaleContext.tsx";
 import type { BeforeInstallPromptEvent } from "@/types/dom.d.ts";
-import { isIos, isLineBrowser, isStandalone } from "@/utils/platform.ts";
 import styles from "./Settings.module.css";
 
 export function Settings() {
@@ -19,11 +18,8 @@ export function Settings() {
 
   const [installPrompt, setInstallPrompt] =
     createSignal<BeforeInstallPromptEvent | null>(null);
-  const [installed, setInstalled] = createSignal(false);
 
   onSettled(() => {
-    setInstalled(isStandalone());
-
     const handler = (e: Event) => {
       e.preventDefault();
       setInstallPrompt(e as BeforeInstallPromptEvent);
@@ -39,7 +35,6 @@ export function Settings() {
     const { outcome } = await prompt.userChoice;
     if (outcome === "accepted") {
       setInstallPrompt(null);
-      setInstalled(true);
     }
   };
 
@@ -78,13 +73,9 @@ export function Settings() {
             </div>
           </Show>
 
-          <Show
-            when={
-              !installed() &&
-              !isLineBrowser() &&
-              (isIos() || installPrompt() !== null)
-            }
-          >
+          {/* Only browsers that can install the app send the prompt: never LINE's
+              browser or iPhone, where login from the home screen may fail */}
+          <Show when={installPrompt() !== null}>
             <div class={styles.menuList}>
               <div class={styles.installSection}>
                 <div class={styles.installHeader}>
@@ -96,22 +87,13 @@ export function Settings() {
                 <p class={styles.installDescription}>
                   {t("settings.installDescription")}
                 </p>
-                <Show
-                  when={!isIos()}
-                  fallback={
-                    <p class={styles.installGuide}>
-                      {t("settings.installIosGuide")}
-                    </p>
-                  }
+                <button
+                  type="button"
+                  class={styles.installButton}
+                  onClick={handleInstall}
                 >
-                  <button
-                    type="button"
-                    class={styles.installButton}
-                    onClick={handleInstall}
-                  >
-                    {t("settings.installButton")}
-                  </button>
-                </Show>
+                  {t("settings.installButton")}
+                </button>
               </div>
             </div>
           </Show>
