@@ -161,11 +161,22 @@ function copyForward<Data>(
   return prev?.type === type ? (prev.data as Data) : undefined;
 }
 
+// Ids of the two duty rosters in the default template. Section ids can't be
+// edited, so they tell this week's roster from next week's.
+const ASSIGNMENTS_THIS_WEEK_ID = "assignments-this";
+const ASSIGNMENTS_NEXT_WEEK_ID = "assignments-next";
+
+/**
+ * @param previousSections sections of the most recent earlier bulletin
+ * @param weekBeforeSections sections of the bulletin dated exactly one week earlier
+ */
 function buildSectionsFromTemplate(
   template: SectionTemplate[],
   previousSections?: SectionData[],
+  weekBeforeSections?: SectionData[],
 ): SectionData[] {
   const previousById = new Map(previousSections?.map((s) => [s.id, s]));
+  const weekBeforeById = new Map(weekBeforeSections?.map((s) => [s.id, s]));
   return template
     .filter((s) => s.visible !== false)
     .map((s): SectionData => {
@@ -288,12 +299,22 @@ function buildSectionsFromTemplate(
           data,
         };
       }
+      // "Next week" in the bulletin one week earlier is this week's roster
+      let assignments: AssignmentsData | undefined;
+      if (s.id === ASSIGNMENTS_THIS_WEEK_ID) {
+        assignments = copyForward(
+          weekBeforeById,
+          ASSIGNMENTS_NEXT_WEEK_ID,
+          "assignments",
+        );
+      } else if (s.id !== ASSIGNMENTS_NEXT_WEEK_ID) {
+        assignments = copyForward(previousById, s.id, "assignments");
+      }
       return {
         id: s.id,
         type: "assignments",
         label: s.label,
-        data:
-          copyForward<AssignmentsData>(previousById, s.id, "assignments") ?? {},
+        data: assignments ?? {},
       };
     });
 }
@@ -329,7 +350,7 @@ bulletinRoute.post("/generate", async (c) => {
   }
   const serviceDate = body.serviceDate ?? getNextSunday();
 
-  const [template, prevRows] = await Promise.all([
+  const [template, prevRows, weekBefore] = await Promise.all([
     getTemplate(db),
     db
       .select()
@@ -337,9 +358,16 @@ bulletinRoute.post("/generate", async (c) => {
       .where(lt(bulletins.serviceDate, serviceDate))
       .orderBy(desc(bulletins.serviceDate))
       .limit(1),
+    db.query.bulletins.findFirst({
+      where: eq(bulletins.serviceDate, sql`date(${serviceDate}, '-7 days')`),
+    }),
   ]);
 
-  const sections = buildSectionsFromTemplate(template, prevRows[0]?.sections);
+  const sections = buildSectionsFromTemplate(
+    template,
+    prevRows[0]?.sections,
+    weekBefore?.sections,
+  );
 
   try {
     const [newRow] = await db

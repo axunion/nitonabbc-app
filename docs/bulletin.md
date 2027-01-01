@@ -410,7 +410,9 @@ serviceRoles: string[]  // 例: ["司会", "奏楽"]
 
 生成ロジック:
 - テンプレートからセクション構造を生成
-- 対象日より前で最も新しい週報が存在する場合、繰り返し性が高いセクション（`weekly-prayer`, `assignments`, `monthly-song`, `birthdays`）は `id` が一致するセクションの値をコピーする
+- 対象日より前で最も新しい週報が存在する場合、繰り返し性が高いセクション（`weekly-prayer`, `monthly-song`, `birthdays`、および下記の 2 つ以外の `assignments`）は `id` が一致するセクションの値をコピーする
+- 「今週の奉仕」（`id` が `assignments-this`）には、対象日のちょうど 1 週間前の週報の「次週の奉仕」（`assignments-next`）を移す。1 週間前の日付の週報がなければ空にする（別の週の当番を載せないため）。平日の集会などで間に別の週報があっても、1 週間前の週報から移す
+- 「次週の奉仕」（`assignments-next`）は常に空で初期化する
 - 直近の週報が存在しない場合（初回生成時）、`weekly-prayer` はテンプレートの `config.days[*].defaults` を初期値として使用し、`assignments`/`monthly-song`/`birthdays` は空で初期化する
 - `announcements`, `upcoming-events`, `weekly-verse` は常に空で初期化（前回週報の値はコピーしない）
 

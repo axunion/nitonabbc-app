@@ -855,6 +855,73 @@ describe("POST /api/bulletin/generate — copies from previous bulletin", () => 
   });
 });
 
+describe("POST /api/bulletin/generate — weekly assignments", () => {
+  const assignments = (id: string, who: string) => ({
+    id,
+    type: "assignments",
+    label: id,
+    data: { 司会: who },
+  });
+
+  // Uses the default template, which has both assignments-this and assignments-next
+  async function generateAfter(
+    previous: { serviceDate: string; thisWeek: string; nextWeek: string }[],
+  ) {
+    const { user, env } = await seedMemberAndEnv();
+    for (const p of previous) {
+      await db.insert(schema.bulletins).values({
+        serviceDate: p.serviceDate,
+        sections: [
+          assignments("assignments-this", p.thisWeek),
+          assignments("assignments-next", p.nextWeek),
+        ] as never,
+        createdBy: user.id,
+        updatedBy: user.id,
+      });
+    }
+    const res = await testApp.request(
+      "http://localhost/api/bulletin/generate",
+      {
+        method: "POST",
+        headers: { ...memberHeaders, "Content-Type": "application/json" },
+        body: JSON.stringify({ serviceDate: "2025-03-02" }),
+      },
+      env,
+    );
+    expect(res.status).toBe(201);
+    const json = (await res.json()) as {
+      sections: { id: string; data: unknown }[];
+    };
+    const byId = (id: string) => json.sections.find((s) => s.id === id)?.data;
+    return {
+      thisWeek: byId("assignments-this"),
+      nextWeek: byId("assignments-next"),
+    };
+  }
+
+  it("moves last week's next-week assignments into this week and empties next week", async () => {
+    const result = await generateAfter([
+      { serviceDate: "2025-02-23", thisWeek: "1", nextWeek: "2" },
+    ]);
+    expect(result).toEqual({ thisWeek: { 司会: "2" }, nextWeek: {} });
+  });
+
+  it("starts both empty when there is no bulletin exactly one week before", async () => {
+    const result = await generateAfter([
+      { serviceDate: "2025-02-16", thisWeek: "1", nextWeek: "2" },
+    ]);
+    expect(result).toEqual({ thisWeek: {}, nextWeek: {} });
+  });
+
+  it("uses the bulletin one week before even when a midweek one is newer", async () => {
+    const result = await generateAfter([
+      { serviceDate: "2025-02-23", thisWeek: "1", nextWeek: "2" },
+      { serviceDate: "2025-02-26", thisWeek: "3", nextWeek: "4" },
+    ]);
+    expect(result).toEqual({ thisWeek: { 司会: "2" }, nextWeek: {} });
+  });
+});
+
 // --- Progress counting ---
 
 async function seedBulletinWithTemplate(
