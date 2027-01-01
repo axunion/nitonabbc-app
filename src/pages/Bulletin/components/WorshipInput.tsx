@@ -1,4 +1,5 @@
-import { For, type JSX } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { For, Match, Switch } from "solid-js";
 import { useLocale } from "@/store/LocaleContext.tsx";
 import type { Member, TemplateItem, WorshipItem } from "@/types/bulletin.ts";
 import { getTemplateItem } from "@/utils/bulletin.ts";
@@ -27,85 +28,81 @@ export function WorshipInput(props: WorshipInputProps): JSX.Element {
     return undefined;
   };
 
-  // Compound fields mode
-  if ((tmpl()?.fields?.length ?? 0) > 0) {
-    return (
-      <div class={styles.compoundFields}>
-        <For each={tmpl()?.fields ?? []}>
-          {(field) => {
-            if (field.inputType === "none") return null;
-            const fieldId = `worship-field-${props.index}-${field.key}`;
-            if (field.inputType === "member") {
+  return (
+    <Switch
+      fallback={
+        <input
+          type="text"
+          class={styles.input}
+          placeholder={hint(props.item.type)}
+          value={props.item.details ?? ""}
+          onInput={(e) =>
+            props.onUpdateDetails(props.index, e.currentTarget.value)
+          }
+        />
+      }
+    >
+      <Match when={(tmpl()?.fields?.length ?? 0) > 0}>
+        <div class={styles.compoundFields}>
+          <For each={tmpl()?.fields ?? []}>
+            {(field) => {
+              if (field.inputType === "none") return null;
+              const fieldId = () => `worship-field-${props.index}-${field.key}`;
+              if (field.inputType === "member") {
+                return (
+                  <div class={styles.field}>
+                    <label for={fieldId()} class={styles.fieldCaption}>
+                      {field.label}
+                    </label>
+                    <MemberSelect
+                      id={fieldId()}
+                      value={props.item.fieldValues?.[field.key]}
+                      members={props.members}
+                      role={field.role}
+                      placeholder={t("bulletinForm.selectMember")}
+                      onChange={(val) =>
+                        props.onUpdateFieldValue(props.index, field.key, val)
+                      }
+                    />
+                  </div>
+                );
+              }
               return (
                 <div class={styles.field}>
-                  <label for={fieldId} class={styles.fieldCaption}>
+                  <label for={fieldId()} class={styles.fieldCaption}>
                     {field.label}
                   </label>
-                  <MemberSelect
-                    id={fieldId}
-                    value={props.item.fieldValues?.[field.key]}
-                    members={props.members}
-                    role={field.role}
-                    placeholder={t("bulletinForm.selectMember")}
-                    onChange={(val) =>
-                      props.onUpdateFieldValue(props.index, field.key, val)
+                  <input
+                    id={fieldId()}
+                    type="text"
+                    class={styles.input}
+                    placeholder={hint(field.key)}
+                    value={props.item.fieldValues?.[field.key] ?? ""}
+                    onInput={(e) =>
+                      props.onUpdateFieldValue(
+                        props.index,
+                        field.key,
+                        e.currentTarget.value,
+                      )
                     }
                   />
                 </div>
               );
-            }
-            return (
-              <div class={styles.field}>
-                <label for={fieldId} class={styles.fieldCaption}>
-                  {field.label}
-                </label>
-                <input
-                  id={fieldId}
-                  type="text"
-                  class={styles.input}
-                  placeholder={hint(field.key)}
-                  value={props.item.fieldValues?.[field.key] ?? ""}
-                  onInput={(e) =>
-                    props.onUpdateFieldValue(
-                      props.index,
-                      field.key,
-                      e.currentTarget.value,
-                    )
-                  }
-                />
-              </div>
-            );
-          }}
-        </For>
-      </div>
-    );
-  }
-
-  // None type — no input needed
-  if (inputType() === "none") {
-    return null;
-  }
-
-  // Member select
-  if (inputType() === "member") {
-    return (
-      <MemberSelect
-        value={props.item.details}
-        members={props.members}
-        role={tmpl()?.role}
-        placeholder={t("bulletinForm.selectMember")}
-        onChange={(val) => props.onUpdateDetails(props.index, val)}
-      />
-    );
-  }
-
-  return (
-    <input
-      type="text"
-      class={styles.input}
-      placeholder={hint(props.item.type)}
-      value={props.item.details ?? ""}
-      onInput={(e) => props.onUpdateDetails(props.index, e.currentTarget.value)}
-    />
+            }}
+          </For>
+        </div>
+      </Match>
+      {/* None type: no input needed */}
+      <Match when={inputType() === "none"}>{null}</Match>
+      <Match when={inputType() === "member"}>
+        <MemberSelect
+          value={props.item.details}
+          members={props.members}
+          role={tmpl()?.role}
+          placeholder={t("bulletinForm.selectMember")}
+          onChange={(val) => props.onUpdateDetails(props.index, val)}
+        />
+      </Match>
+    </Switch>
   );
 }

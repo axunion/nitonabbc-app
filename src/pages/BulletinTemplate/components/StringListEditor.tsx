@@ -1,5 +1,5 @@
-import { Plus, X } from "lucide-solid";
-import { Index, Show } from "solid-js";
+import { Plus, X } from "@lucide/solid";
+import { For, Show } from "solid-js";
 import styles from "../BulletinTemplate.module.css";
 
 type Props = {
@@ -27,7 +27,7 @@ export function StringListEditor(props: Props) {
 
   return (
     <div class={styles.fieldsSection}>
-      <Index each={props.items}>
+      <For each={props.items} keyed={false}>
         {(item, index) => (
           <div class={styles.fieldRow}>
             <input
@@ -48,7 +48,7 @@ export function StringListEditor(props: Props) {
             </Show>
           </div>
         )}
-      </Index>
+      </For>
       <button type="button" class={styles.addFieldButton} onClick={add}>
         <Plus size={14} stroke-width={1.5} />
         {props.addLabel}

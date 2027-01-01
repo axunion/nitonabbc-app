@@ -17,13 +17,7 @@ export type SessionData = {
 };
 
 export type AppEnv = {
-  Bindings: {
-    DB: D1Database;
-    SESSION_KV: KVNamespace;
-    LINE_CHANNEL_ID: string;
-    LINE_CHANNEL_SECRET: string;
-    DEV_AUTH?: string;
-  };
+  Bindings: Env;
   Variables: {
     user: User;
     db: Db;

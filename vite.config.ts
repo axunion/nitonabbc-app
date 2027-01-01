@@ -1,8 +1,8 @@
 import { fileURLToPath, URL } from "node:url";
 import { cloudflare } from "@cloudflare/vite-plugin";
+import solid from "@solidjs/vite-plugin";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
-import solid from "vite-plugin-solid";
 
 export default defineConfig({
   plugins: [
@@ -33,15 +33,13 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
+        // Login and invite links navigate to the server, not to the SPA
+        navigateFallbackDenylist: [/^\/api\//],
       },
     }),
   ],
   css: {
     transformer: "lightningcss",
-    lightningcss: {},
-  },
-  build: {
-    cssMinify: "lightningcss",
   },
   resolve: {
     alias: {

@@ -24,9 +24,10 @@ The npm scripts `deploy` and `db:migrate:remote` are **intentionally not defined
 
 **Never run the following from a local machine:**
 
-- `wrangler deploy` — production deployments run via manual dispatch of `deploy.yml` on `main`
-- `wrangler d1 migrations apply ... --remote` — production DB migrations run via GitHub Actions only
-- Any other `wrangler` command targeting production with `--remote`
+- `cf deploy` — production deployments run via manual dispatch of `deploy.yml` on `main`
+- `cf d1 migrations apply` without `--local` — production DB migrations run via GitHub Actions only
+- Any other `cf` command that changes remote resources: `cf` targets production unless
+  `--local` is given
 
 Everything else is local and allowed: `pnpm dev`, `pnpm build`, `pnpm check`,
 `pnpm test`, and the `pnpm db:*` scripts, which only touch local D1 (see
@@ -46,13 +47,13 @@ See `.claude/rules/` for detailed conventions per area (UI, CSS, API, bulletin, 
 
 | Env | Description |
 |-----|-------------|
-| Local | `pnpm dev` starts Vite (HMR) + workerd together via `@cloudflare/vite-plugin`, with D1/KV simulated under `.wrangler/state`. Set `DEV_AUTH=true` in `.dev.vars` to skip LINE auth and auto-login as admin |
+| Local | `pnpm dev` starts Vite (HMR) + workerd together via `@cloudflare/vite-plugin`, with D1/KV simulated under `.cloudflare/state`. Set `DEV_AUTH=true` in `.dev.vars` to skip LINE auth and auto-login as admin |
 | Production | Deployed via manual dispatch of `deploy.yml` on `main` — auto-deploy on push is currently disabled pending production readiness |
 
-There is no remote preview environment: `wrangler.jsonc` has a single set of D1/KV
-bindings, so anything deployed shares production data. All verification happens
-locally. Adding one later means a separate `env` block in `wrangler.jsonc` with its own
-D1/KV resources, plus the new domain's callback URL registered in the LINE channel
+There is no remote preview environment: `cloudflare.config.ts` has a single set of
+remote D1/KV bindings, so anything deployed shares production data. All verification happens
+locally. Adding one later means a separate mode in `cloudflare.config.ts` with its
+own D1/KV resources, plus the new domain's callback URL registered in the LINE channel
 (the app builds the callback URL from the request, not from config).
 
 ## Database (Cloudflare D1 + Drizzle)

@@ -42,10 +42,12 @@ export function BulletinTemplate() {
                 {(section) => (
                   <button
                     type="button"
-                    class={styles.tocLink}
-                    classList={{
-                      [styles.tocLinkHidden]: section.visible === false,
-                    }}
+                    class={[
+                      styles.tocLink,
+                      {
+                        [styles.tocLinkHidden]: section.visible === false,
+                      },
+                    ]}
                     onClick={() => scrollToAnchor(sectionAnchorId(section.id))}
                   >
                     {section.label ?? "…"}

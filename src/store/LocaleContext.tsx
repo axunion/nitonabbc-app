@@ -1,10 +1,10 @@
 import type { Flatten, Translator } from "@solid-primitives/i18n";
 import { flatten, resolveTemplate, translator } from "@solid-primitives/i18n";
+import type { JSX } from "@solidjs/web";
 import {
   type Accessor,
   createContext,
   createSignal,
-  type JSX,
   useContext,
 } from "solid-js";
 import type { Dictionary, Locale } from "@/locales/index.ts";
@@ -33,7 +33,8 @@ type LocaleContextValue = {
 const LocaleContext = createContext<LocaleContextValue>();
 
 export function LocaleProvider(props: { children: JSX.Element }) {
-  const [locale, setLocaleSignal] = createSignal<Locale>(detectLocale());
+  const initialLocale = detectLocale();
+  const [locale, setLocaleSignal] = createSignal<Locale>(initialLocale);
   const [dict, setDict] = createSignal<Flatten<Dictionary>>(flatten(ja));
 
   function setLocale(l: Locale) {
@@ -43,14 +44,14 @@ export function LocaleProvider(props: { children: JSX.Element }) {
   }
 
   // Load initial dictionary if not Japanese
-  if (locale() !== "ja") {
-    loadDictionary(locale()).then((d) => setDict(flatten(d)));
+  if (initialLocale !== "ja") {
+    loadDictionary(initialLocale).then((d) => setDict(flatten(d)));
   }
 
   const t = translator(() => dict(), resolveTemplate);
 
   return (
-    <LocaleContext.Provider
+    <LocaleContext
       value={{
         t,
         locale,
@@ -58,14 +59,10 @@ export function LocaleProvider(props: { children: JSX.Element }) {
       }}
     >
       {props.children}
-    </LocaleContext.Provider>
+    </LocaleContext>
   );
 }
 
 export function useLocale(): LocaleContextValue {
-  const ctx = useContext(LocaleContext);
-  if (!ctx) {
-    throw new Error("useLocale must be used within LocaleProvider");
-  }
-  return ctx;
+  return useContext(LocaleContext);
 }

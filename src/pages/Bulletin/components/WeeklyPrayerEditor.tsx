@@ -1,5 +1,5 @@
-import { Minus, Plus } from "lucide-solid";
-import { For, Index } from "solid-js";
+import { Minus, Plus } from "@lucide/solid";
+import { For } from "solid-js";
 import { useLocale } from "@/store/LocaleContext.tsx";
 import {
   DEFAULT_WEEKLY_PRAYER_DAYS,
@@ -62,7 +62,7 @@ export function WeeklyPrayerEditor(props: Props) {
               {t("bulletinForm.addPrayerItem")}
             </button>
           </div>
-          <Index each={getItems(day.key)}>
+          <For each={getItems(day.key)} keyed={false}>
             {(item, i) => (
               <div class={styles.inlineRow}>
                 <input
@@ -81,7 +81,7 @@ export function WeeklyPrayerEditor(props: Props) {
                 </button>
               </div>
             )}
-          </Index>
+          </For>
         </div>
       )}
     </For>

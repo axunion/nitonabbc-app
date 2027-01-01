@@ -1,5 +1,5 @@
-import { Plus, X } from "lucide-solid";
-import { Index } from "solid-js";
+import { Plus, X } from "@lucide/solid";
+import { For } from "solid-js";
 import { useLocale } from "@/store/LocaleContext.tsx";
 import type { AttendanceSectionTemplate } from "@/types/bulletin.ts";
 import { newTemplateKey } from "@/utils/template.ts";
@@ -40,7 +40,7 @@ export function AttendanceConfigEditor(props: Props) {
 
   return (
     <div class={styles.fieldsSection}>
-      <Index each={meetings()}>
+      <For each={meetings()} keyed={false}>
         {(meeting, index) => (
           <div class={styles.fieldRow}>
             <input
@@ -61,7 +61,7 @@ export function AttendanceConfigEditor(props: Props) {
             </button>
           </div>
         )}
-      </Index>
+      </For>
       <button type="button" class={styles.addFieldButton} onClick={add}>
         <Plus size={14} stroke-width={1.5} />
         {t("bulletinTemplate.addMeeting")}

@@ -1,5 +1,5 @@
-import { Plus, X } from "lucide-solid";
-import { Index } from "solid-js";
+import { Plus, X } from "@lucide/solid";
+import { For } from "solid-js";
 import { useLocale } from "@/store/LocaleContext.tsx";
 import type {
   FinancialSummaryItem,
@@ -48,7 +48,7 @@ export function FinancialSummaryConfigEditor(props: Props) {
 
   return (
     <div class={styles.fieldsSection}>
-      <Index each={items()}>
+      <For each={items()} keyed={false}>
         {(item, index) => (
           <div class={styles.fieldRow}>
             <input
@@ -74,7 +74,7 @@ export function FinancialSummaryConfigEditor(props: Props) {
             </button>
           </div>
         )}
-      </Index>
+      </For>
       <button type="button" class={styles.addFieldButton} onClick={add}>
         <Plus size={14} stroke-width={1.5} />
         {t("bulletinTemplate.addFinancialItem")}

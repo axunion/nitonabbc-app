@@ -1,3 +1,4 @@
+import { Match, Switch } from "solid-js";
 import type {
   AnnouncementsSectionData,
   AssignmentsSectionData,
@@ -101,128 +102,107 @@ type Props = {
 };
 
 export function SectionEditor(props: Props) {
-  if (props.section.type === "worship-program") {
-    return (
-      <WorshipProgramEditor
-        section={props.section as WorshipProgramSectionData}
-        template={props.template}
-        members={props.members}
-        onUpdateDetails={props.onUpdateDetails}
-        onUpdateFieldValue={props.onUpdateFieldValue}
-      />
-    );
-  }
-  if (props.section.type === "announcements") {
-    return (
-      <AnnouncementsEditor
-        section={props.section as AnnouncementsSectionData}
-        onAdd={props.onAddAnnouncement}
-        onRemove={props.onRemoveAnnouncement}
-        onUpdate={props.onUpdateAnnouncement}
-      />
-    );
-  }
-  if (props.section.type === "assignments") {
-    return (
-      <AssignmentsEditor
-        section={props.section as AssignmentsSectionData}
-        template={props.template}
-        members={props.members}
-        onUpdate={props.onUpdateAssignment}
-      />
-    );
-  }
-  if (props.section.type === "weekly-verse") {
-    return (
-      <WeeklyVerseEditor
-        section={props.section as WeeklyVerseSectionData}
-        onUpdate={(data) => props.onUpdateWeeklyVerse(props.section.id, data)}
-      />
-    );
-  }
-  if (props.section.type === "monthly-song") {
-    return (
-      <MonthlySongEditor
-        section={props.section as MonthlySongSectionData}
-        onUpdate={(data) => props.onUpdateMonthlySong(props.section.id, data)}
-      />
-    );
-  }
-  if (props.section.type === "text-block") {
-    return (
-      <TextBlockEditor
-        section={props.section as TextBlockSectionData}
-        onUpdate={(data) => props.onUpdateTextBlock(props.section.id, data)}
-      />
-    );
-  }
-  if (props.section.type === "weekly-prayer") {
-    return (
-      <WeeklyPrayerEditor
-        section={props.section as WeeklyPrayerSectionData}
-        template={props.template}
-        onUpdate={(data) => props.onUpdateWeeklyPrayer(props.section.id, data)}
-      />
-    );
-  }
-  if (props.section.type === "upcoming-events") {
-    return (
-      <UpcomingEventsEditor
-        section={props.section as UpcomingEventsSectionData}
-        onAdd={props.onAddUpcomingEvent}
-        onRemove={props.onRemoveUpcomingEvent}
-        onUpdate={props.onUpdateUpcomingEvent}
-      />
-    );
-  }
-  if (props.section.type === "birthdays") {
-    return (
-      <BirthdaysEditor
-        section={props.section as BirthdaysSectionData}
-        onAdd={props.onAddBirthday}
-        onRemove={props.onRemoveBirthday}
-        onUpdate={props.onUpdateBirthday}
-      />
-    );
-  }
-  if (props.section.type === "scripture-quotes") {
-    return (
-      <ScriptureQuotesEditor
-        section={props.section as ScriptureQuotesSectionData}
-        onAdd={props.onAddScriptureQuote}
-        onRemove={props.onRemoveScriptureQuote}
-        onUpdate={props.onUpdateScriptureQuote}
-      />
-    );
-  }
-  if (props.section.type === "attendance") {
-    return (
-      <AttendanceEditor
-        section={props.section as AttendanceSectionData}
-        template={props.template}
-        onUpdate={props.onUpdateAttendance}
-      />
-    );
-  }
-  if (props.section.type === "service-meta") {
-    return (
-      <ServiceMetaEditor
-        section={props.section as ServiceMetaSectionData}
-        template={props.template}
-        members={props.members}
-        onUpdate={props.onUpdateServiceMeta}
-      />
-    );
-  }
-  if (props.section.type === "financial-summary") {
-    return (
-      <FinancialSummaryEditor
-        section={props.section as FinancialSummarySectionData}
-        template={props.template}
-        onUpdate={props.onUpdateFinancialSummary}
-      />
-    );
-  }
-  // Unknown section type: skip gracefully
-  return null;
+  // Unknown section types match nothing and are skipped
+  return (
+    <Switch>
+      <Match when={props.section.type === "worship-program"}>
+        <WorshipProgramEditor
+          section={props.section as WorshipProgramSectionData}
+          template={props.template}
+          members={props.members}
+          onUpdateDetails={props.onUpdateDetails}
+          onUpdateFieldValue={props.onUpdateFieldValue}
+        />
+      </Match>
+      <Match when={props.section.type === "announcements"}>
+        <AnnouncementsEditor
+          section={props.section as AnnouncementsSectionData}
+          onAdd={props.onAddAnnouncement}
+          onRemove={props.onRemoveAnnouncement}
+          onUpdate={props.onUpdateAnnouncement}
+        />
+      </Match>
+      <Match when={props.section.type === "assignments"}>
+        <AssignmentsEditor
+          section={props.section as AssignmentsSectionData}
+          template={props.template}
+          members={props.members}
+          onUpdate={props.onUpdateAssignment}
+        />
+      </Match>
+      <Match when={props.section.type === "weekly-verse"}>
+        <WeeklyVerseEditor
+          section={props.section as WeeklyVerseSectionData}
+          onUpdate={(data) => props.onUpdateWeeklyVerse(props.section.id, data)}
+        />
+      </Match>
+      <Match when={props.section.type === "monthly-song"}>
+        <MonthlySongEditor
+          section={props.section as MonthlySongSectionData}
+          onUpdate={(data) => props.onUpdateMonthlySong(props.section.id, data)}
+        />
+      </Match>
+      <Match when={props.section.type === "text-block"}>
+        <TextBlockEditor
+          section={props.section as TextBlockSectionData}
+          onUpdate={(data) => props.onUpdateTextBlock(props.section.id, data)}
+        />
+      </Match>
+      <Match when={props.section.type === "weekly-prayer"}>
+        <WeeklyPrayerEditor
+          section={props.section as WeeklyPrayerSectionData}
+          template={props.template}
+          onUpdate={(data) =>
+            props.onUpdateWeeklyPrayer(props.section.id, data)
+          }
+        />
+      </Match>
+      <Match when={props.section.type === "upcoming-events"}>
+        <UpcomingEventsEditor
+          section={props.section as UpcomingEventsSectionData}
+          onAdd={props.onAddUpcomingEvent}
+          onRemove={props.onRemoveUpcomingEvent}
+          onUpdate={props.onUpdateUpcomingEvent}
+        />
+      </Match>
+      <Match when={props.section.type === "birthdays"}>
+        <BirthdaysEditor
+          section={props.section as BirthdaysSectionData}
+          onAdd={props.onAddBirthday}
+          onRemove={props.onRemoveBirthday}
+          onUpdate={props.onUpdateBirthday}
+        />
+      </Match>
+      <Match when={props.section.type === "scripture-quotes"}>
+        <ScriptureQuotesEditor
+          section={props.section as ScriptureQuotesSectionData}
+          onAdd={props.onAddScriptureQuote}
+          onRemove={props.onRemoveScriptureQuote}
+          onUpdate={props.onUpdateScriptureQuote}
+        />
+      </Match>
+      <Match when={props.section.type === "attendance"}>
+        <AttendanceEditor
+          section={props.section as AttendanceSectionData}
+          template={props.template}
+          onUpdate={props.onUpdateAttendance}
+        />
+      </Match>
+      <Match when={props.section.type === "service-meta"}>
+        <ServiceMetaEditor
+          section={props.section as ServiceMetaSectionData}
+          template={props.template}
+          members={props.members}
+          onUpdate={props.onUpdateServiceMeta}
+        />
+      </Match>
+      <Match when={props.section.type === "financial-summary"}>
+        <FinancialSummaryEditor
+          section={props.section as FinancialSummarySectionData}
+          template={props.template}
+          onUpdate={props.onUpdateFinancialSummary}
+        />
+      </Match>
+    </Switch>
+  );
 }

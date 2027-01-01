@@ -1,6 +1,6 @@
-import { ChevronLeft, ExternalLink } from "lucide-solid";
-import { createEffect, createSignal, on, onCleanup, Show } from "solid-js";
-import { Portal } from "solid-js/web";
+import { ChevronLeft, ExternalLink } from "@lucide/solid";
+import { Portal } from "@solidjs/web";
+import { createEffect, createSignal, Show } from "solid-js";
 import { useAuth } from "@/store/AuthContext.tsx";
 import { useLocale } from "@/store/LocaleContext.tsx";
 import styles from "./IframeViewer.module.css";
@@ -22,9 +22,12 @@ export function IframeViewer(props: IframeViewerProps) {
   const [isMounted, setIsMounted] = createSignal(false);
 
   // Mount immediately on open; unmount only after the closing animation finishes
-  createEffect(() => {
-    if (props.open) setIsMounted(true);
-  });
+  createEffect(
+    () => props.open,
+    (open) => {
+      if (open) setIsMounted(true);
+    },
+  );
 
   function handleTransitionEnd(e: TransitionEvent) {
     if (e.target !== contentRef) return;
@@ -37,12 +40,15 @@ export function IframeViewer(props: IframeViewerProps) {
   // Shown when the page has not loaded after this long (e.g. offline or blocked)
   const SLOW_LOAD_MS = 10_000;
   const [slow, setSlow] = createSignal(false);
-  createEffect(() => {
-    if (!props.open || loaded()) return;
-    setSlow(false);
-    const timer = setTimeout(() => setSlow(true), SLOW_LOAD_MS);
-    onCleanup(() => clearTimeout(timer));
-  });
+  createEffect(
+    () => props.open && !loaded(),
+    (waiting) => {
+      if (!waiting) return;
+      setSlow(false);
+      const timer = setTimeout(() => setSlow(true), SLOW_LOAD_MS);
+      return () => clearTimeout(timer);
+    },
+  );
 
   // Push a history entry while open so the browser/Android back action closes
   // the viewer instead of leaving the page underneath. Each open gets its own
@@ -56,26 +62,24 @@ export function IframeViewer(props: IframeViewerProps) {
       historyToken;
 
   createEffect(
-    on(
-      () => props.open,
-      (open) => {
-        if (!open) return;
-        const token = crypto.randomUUID();
-        historyToken = token;
-        window.history.pushState(
-          { ...(window.history.state ?? {}), [HISTORY_KEY]: token },
-          "",
-        );
-        const onPopState = () => {
-          if (!onOwnEntry()) props.onClose();
-        };
-        window.addEventListener("popstate", onPopState);
-        onCleanup(() => {
-          window.removeEventListener("popstate", onPopState);
-          historyToken = null;
-        });
-      },
-    ),
+    () => props.open,
+    (open) => {
+      if (!open) return;
+      const token = crypto.randomUUID();
+      historyToken = token;
+      window.history.pushState(
+        { ...(window.history.state ?? {}), [HISTORY_KEY]: token },
+        "",
+      );
+      const onPopState = () => {
+        if (!onOwnEntry()) props.onClose();
+      };
+      window.addEventListener("popstate", onPopState);
+      return () => {
+        window.removeEventListener("popstate", onPopState);
+        historyToken = null;
+      };
+    },
   );
 
   function close() {
@@ -94,110 +98,116 @@ export function IframeViewer(props: IframeViewerProps) {
   const SWIPE_VELOCITY_THRESHOLD = 0.5;
 
   // postMessage: respond to receipt-snap:ready with the user's name
-  createEffect(() => {
-    if (!props.open) return;
-    const targetOrigin = new URL(props.url).origin;
+  createEffect(
+    () => (props.open ? new URL(props.url).origin : null),
+    (targetOrigin) => {
+      if (!targetOrigin) return;
 
-    function onMessage(e: MessageEvent<{ type?: string }>) {
-      if (e.origin !== targetOrigin) return;
-      if (e.data?.type === "receipt-snap:ready") {
-        iframeRef?.contentWindow?.postMessage(
-          { type: "receipt-snap:set-name", name: user().name },
-          targetOrigin,
-        );
+      function onMessage(e: MessageEvent<{ type?: string }>) {
+        if (e.origin !== targetOrigin) return;
+        if (e.data?.type === "receipt-snap:ready") {
+          iframeRef?.contentWindow?.postMessage(
+            { type: "receipt-snap:set-name", name: user().name },
+            targetOrigin,
+          );
+        }
       }
-    }
 
-    window.addEventListener("message", onMessage);
-    onCleanup(() => window.removeEventListener("message", onMessage));
-  });
+      window.addEventListener("message", onMessage);
+      return () => window.removeEventListener("message", onMessage);
+    },
+  );
 
   // Escape key to close
-  createEffect(() => {
-    if (!props.open) return;
+  createEffect(
+    () => props.open,
+    (open) => {
+      if (!open) return;
 
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        close();
+      function onKeyDown(e: KeyboardEvent) {
+        if (e.key === "Escape") {
+          close();
+        }
       }
-    }
-    document.addEventListener("keydown", onKeyDown);
-    onCleanup(() => document.removeEventListener("keydown", onKeyDown));
-  });
+      document.addEventListener("keydown", onKeyDown);
+      return () => document.removeEventListener("keydown", onKeyDown);
+    },
+  );
 
   // Swipe-to-close gesture (left-edge rightward drag)
-  createEffect(() => {
-    if (!props.open) return;
+  createEffect(
+    () => props.open,
+    (open) => {
+      if (!open) return;
 
-    let startX = 0;
-    let startTime = 0;
-    let currentDelta = 0;
-    let isEdgeSwipe = false;
+      let startX = 0;
+      let startTime = 0;
+      let currentDelta = 0;
+      let isEdgeSwipe = false;
 
-    function onTouchStart(e: TouchEvent) {
-      const touch = e.touches[0];
-      if (touch.clientX <= EDGE_THRESHOLD) {
-        isEdgeSwipe = true;
-        startX = touch.clientX;
-        startTime = Date.now();
+      function onTouchStart(e: TouchEvent) {
+        const touch = e.touches[0];
+        if (touch.clientX <= EDGE_THRESHOLD) {
+          isEdgeSwipe = true;
+          startX = touch.clientX;
+          startTime = Date.now();
+          currentDelta = 0;
+          contentRef?.classList.add(styles.swiping);
+        }
+      }
+
+      function onTouchMove(e: TouchEvent) {
+        if (!isEdgeSwipe || !contentRef || !overlayRef) return;
+        const delta = Math.max(0, e.touches[0].clientX - startX);
+        currentDelta = delta;
+        const progress = delta / window.innerWidth;
+        contentRef.style.transform = `translateX(${delta}px)`;
+        overlayRef.style.opacity = String(Math.max(0, 0.4 * (1 - progress)));
+      }
+
+      function onTouchEnd() {
+        if (!isEdgeSwipe || !contentRef || !overlayRef) return;
+        isEdgeSwipe = false;
+        contentRef.classList.remove(styles.swiping);
+
+        const elapsed = Date.now() - startTime;
+        const velocity = elapsed > 0 ? currentDelta / elapsed : 0;
+
+        if (
+          currentDelta > window.innerWidth * SWIPE_DISTANCE_RATIO ||
+          velocity > SWIPE_VELOCITY_THRESHOLD
+        ) {
+          close();
+        } else {
+          contentRef.style.transform = "";
+          overlayRef.style.opacity = "";
+        }
         currentDelta = 0;
-        contentRef?.classList.add(styles.swiping);
       }
-    }
 
-    function onTouchMove(e: TouchEvent) {
-      if (!isEdgeSwipe || !contentRef || !overlayRef) return;
-      const delta = Math.max(0, e.touches[0].clientX - startX);
-      currentDelta = delta;
-      const progress = delta / window.innerWidth;
-      contentRef.style.transform = `translateX(${delta}px)`;
-      overlayRef.style.opacity = String(Math.max(0, 0.4 * (1 - progress)));
-    }
+      document.addEventListener("touchstart", onTouchStart, { passive: true });
+      document.addEventListener("touchmove", onTouchMove, { passive: true });
+      document.addEventListener("touchend", onTouchEnd);
 
-    function onTouchEnd() {
-      if (!isEdgeSwipe || !contentRef || !overlayRef) return;
-      isEdgeSwipe = false;
-      contentRef.classList.remove(styles.swiping);
-
-      const elapsed = Date.now() - startTime;
-      const velocity = elapsed > 0 ? currentDelta / elapsed : 0;
-
-      if (
-        currentDelta > window.innerWidth * SWIPE_DISTANCE_RATIO ||
-        velocity > SWIPE_VELOCITY_THRESHOLD
-      ) {
-        close();
-      } else {
-        contentRef.style.transform = "";
-        overlayRef.style.opacity = "";
-      }
-      currentDelta = 0;
-    }
-
-    document.addEventListener("touchstart", onTouchStart, { passive: true });
-    document.addEventListener("touchmove", onTouchMove, { passive: true });
-    document.addEventListener("touchend", onTouchEnd);
-
-    onCleanup(() => {
-      document.removeEventListener("touchstart", onTouchStart);
-      document.removeEventListener("touchmove", onTouchMove);
-      document.removeEventListener("touchend", onTouchEnd);
-    });
-  });
+      return () => {
+        document.removeEventListener("touchstart", onTouchStart);
+        document.removeEventListener("touchmove", onTouchMove);
+        document.removeEventListener("touchend", onTouchEnd);
+      };
+    },
+  );
 
   return (
     <Portal mount={document.body}>
       <div
         ref={overlayRef}
-        class={styles.overlay}
-        classList={{ [styles.overlayOpen]: props.open }}
+        class={[styles.overlay, { [styles.overlayOpen]: props.open }]}
         onClick={close}
         aria-hidden="true"
       />
       <div
         ref={contentRef}
-        class={styles.content}
-        classList={{ [styles.contentOpen]: props.open }}
+        class={[styles.content, { [styles.contentOpen]: props.open }]}
         role="dialog"
         aria-modal="true"
         aria-label={props.title}

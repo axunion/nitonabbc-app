@@ -1,5 +1,6 @@
-import { ChevronDown, ChevronUp, Plus, X } from "lucide-solid";
-import { For, Index, type JSX, Show } from "solid-js";
+import { ChevronDown, ChevronUp, Plus, X } from "@lucide/solid";
+import type { JSX } from "@solidjs/web";
+import { For, Show } from "solid-js";
 import { useLocale } from "@/store/LocaleContext.tsx";
 import type { InputType, TemplateItem } from "@/types/bulletin.ts";
 import { INPUT_TYPES } from "@/utils/template.ts";
@@ -108,7 +109,7 @@ export function TemplateItemRow(props: TemplateItemRowProps): JSX.Element {
 
       <Show when={props.item.fields}>
         <div class={styles.programFields}>
-          <Index each={props.item.fields}>
+          <For each={props.item.fields} keyed={false}>
             {(field, fi) => (
               <div class={styles.selectFieldRow}>
                 <input
@@ -154,7 +155,7 @@ export function TemplateItemRow(props: TemplateItemRowProps): JSX.Element {
                 </Show>
               </div>
             )}
-          </Index>
+          </For>
           <button
             type="button"
             class={styles.addFieldButton}

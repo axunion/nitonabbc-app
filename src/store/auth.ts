@@ -1,4 +1,4 @@
-import { createResource } from "solid-js";
+import { createMemo, refresh } from "solid-js";
 
 export type AuthUser = {
   id: number;
@@ -17,6 +17,6 @@ async function fetchMe(): Promise<AuthUser | null> {
 }
 
 export function createAuthStore() {
-  const [user, { refetch }] = createResource<AuthUser | null>(fetchMe);
-  return { user, refetch };
+  const user = createMemo(() => fetchMe());
+  return { user, refetch: () => refresh(user) };
 }

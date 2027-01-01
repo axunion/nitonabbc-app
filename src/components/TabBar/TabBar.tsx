@@ -1,5 +1,5 @@
-import { A, useLocation, useNavigate } from "@solidjs/router";
-import { Church, LayoutDashboard, Settings } from "lucide-solid";
+import { Church, LayoutDashboard, Settings } from "@lucide/solid";
+import { useLocation, useNavigate } from "@solidjs/router";
 import { createEffect, createMemo, createSignal, Show } from "solid-js";
 import { useAuth } from "@/store/AuthContext.tsx";
 import { useLocale } from "@/store/LocaleContext.tsx";
@@ -27,11 +27,13 @@ export function TabBar() {
   const { user } = useAuth();
   const currentTab = createMemo(() => getTabForPath(location.pathname));
 
-  createEffect(() => {
-    const path = location.pathname;
-    const tab = getTabForPath(path);
-    setTabMemory((prev) => ({ ...prev, [tab]: path }));
-  });
+  createEffect(
+    () => location.pathname,
+    (path) => {
+      const tab = getTabForPath(path);
+      setTabMemory((prev) => ({ ...prev, [tab]: path }));
+    },
+  );
 
   function handleTabClick(tab: Tab, rootPath: string) {
     if (currentTab() !== tab) {
@@ -49,11 +51,13 @@ export function TabBar() {
 
   return (
     <nav
-      class={styles.tabBar}
-      classList={{
-        [styles.hiddenOnMobile]:
-          location.pathname !== "/" && location.pathname !== "/settings",
-      }}
+      class={[
+        styles.tabBar,
+        {
+          [styles.hiddenOnMobile]:
+            location.pathname !== "/" && location.pathname !== "/settings",
+        },
+      ]}
       aria-label={t("common.churchName")}
     >
       <div class={styles.brand}>
@@ -66,8 +70,7 @@ export function TabBar() {
         <div class={styles.indicator} aria-hidden="true" />
         <button
           type="button"
-          class={styles.tab}
-          classList={{ [styles.active]: isActive("church") }}
+          class={[styles.tab, { [styles.active]: isActive("church") }]}
           onClick={() => handleTabClick("church", "/")}
         >
           <Church size={ICON_SIZE} stroke-width={ICON_STROKE} />
@@ -75,8 +78,7 @@ export function TabBar() {
         </button>
         <button
           type="button"
-          class={styles.tab}
-          classList={{ [styles.active]: isActive("settings") }}
+          class={[styles.tab, { [styles.active]: isActive("settings") }]}
           onClick={() => handleTabClick("settings", "/settings")}
         >
           <Settings size={ICON_SIZE} stroke-width={ICON_STROKE} />
@@ -85,10 +87,10 @@ export function TabBar() {
       </div>
       <Show when={user().role === "admin"}>
         <div class={styles.sidebarFooter}>
-          <A href="/admin" class={styles.footerLink}>
+          <a href="/admin" class={styles.footerLink}>
             <LayoutDashboard size={ICON_SIZE} stroke-width={ICON_STROKE} />
             <span class={styles.label}>{t("admin.title")}</span>
-          </A>
+          </a>
         </div>
       </Show>
     </nav>

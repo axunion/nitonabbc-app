@@ -45,8 +45,7 @@ export function SectionCard(props: Props) {
   return (
     <section
       id={sectionAnchorId(props.section.id)}
-      class={styles.sectionCard}
-      classList={{ [styles.cardHidden]: !visible() }}
+      class={[styles.sectionCard, { [styles.cardHidden]: !visible() }]}
     >
       <div class={styles.cardHeader}>
         <input

@@ -38,7 +38,14 @@ jobs:
         run: pnpm build
 
       - name: Apply D1 migrations (production)
-        run: pnpm exec wrangler d1 migrations apply nitonabbc-db --remote
+        run: |
+          # `cf d1 migrations apply` only accepts the database ID
+          id=$(pnpm --silent exec cf d1 list --name nitonabbc-db | jq -r '.[] | select(.name == "nitonabbc-db") | .uuid')
+          if [ -z "$id" ]; then
+            echo "::error::D1 database nitonabbc-db not found"
+            exit 1
+          fi
+          pnpm exec cf d1 migrations apply "$id" --dir drizzle
 
       - name: Deploy to production
-        run: pnpm exec wrangler deploy --config dist/nitonabbc_app/wrangler.json
+        run: pnpm exec cf deploy --prebuilt

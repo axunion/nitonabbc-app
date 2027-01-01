@@ -16,9 +16,12 @@ type Props = {
 export function ConfirmDialog(props: Props) {
   const [running, setRunning] = createSignal(false);
 
-  createEffect(() => {
-    if (props.open) setRunning(false);
-  });
+  createEffect(
+    () => props.open,
+    (open) => {
+      if (open) setRunning(false);
+    },
+  );
 
   async function handleConfirm() {
     setRunning(true);

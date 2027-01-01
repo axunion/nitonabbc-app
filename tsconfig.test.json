@@ -4,7 +4,7 @@
     "target": "ES2023",
     "lib": ["ES2023"],
     "module": "ESNext",
-    "types": ["@cloudflare/workers-types", "node"],
+    "types": ["node"],
     "skipLibCheck": true,
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
@@ -19,6 +19,7 @@
     "noUncheckedSideEffectImports": true
   },
   "include": [
+    ".cloudflare/types",
     "server/**/__tests__/*.ts",
     "server/**/*.test.ts",
     "src/**/__tests__/*.test.ts"

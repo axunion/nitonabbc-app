@@ -83,8 +83,8 @@
   color: var(--admin-foreground);
 }
 
-.navLinkActive,
-.navLinkActive:hover {
+.navLink[data-active],
+.navLink[data-active]:hover {
   background: var(--admin-primary-soft);
   color: var(--admin-primary);
   font-weight: var(--font-semibold);
@@ -232,8 +232,8 @@
     height: var(--row-icon-size);
   }
 
-  .navLinkActive,
-  .navLinkActive:hover {
+  .navLink[data-active],
+  .navLink[data-active]:hover {
     background: var(--admin-primary-soft);
     color: var(--admin-primary);
     font-weight: var(--font-normal);

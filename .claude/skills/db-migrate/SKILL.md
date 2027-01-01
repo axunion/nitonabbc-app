@@ -22,7 +22,7 @@ the decision logic and safety gate around those commands:
 3. Decide whether the local DB needs a full rebuild:
    - **Breaking change** (column drop/rename, anything that can't apply in
      place) — get user approval, then run `pnpm db:reset`. This deletes
-     `.wrangler/state/v3/d1` (local D1 only; KV/session state is preserved)
+     `.cloudflare/state/v3/d1` (local D1 only; KV/session state is preserved)
      and re-applies all migrations. Restart `pnpm dev` afterward so the fresh
      DB file exists before further operations.
    - **Non-breaking addition** (new table, new nullable column) — skip the
@@ -35,4 +35,4 @@ the decision logic and safety gate around those commands:
    to reset + seed in one step.
 
 6. Production migrations run via GitHub Actions only (see the rule above);
-   never apply `--remote` locally.
+   never run `cf d1 migrations apply` without `--local`.

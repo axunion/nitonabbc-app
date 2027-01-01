@@ -16,11 +16,13 @@ export function MemberLayout(props: RouteSectionProps) {
       <TabBar />
       <main
         id="main-content"
-        class={styles.main}
-        classList={{
-          [styles.mainNoTabBar]:
-            location.pathname !== "/" && location.pathname !== "/settings",
-        }}
+        class={[
+          styles.main,
+          {
+            [styles.mainNoTabBar]:
+              location.pathname !== "/" && location.pathname !== "/settings",
+          },
+        ]}
         data-scroll-container
       >
         {props.children}

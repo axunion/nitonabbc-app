@@ -1,5 +1,5 @@
 import { useParams } from "@solidjs/router";
-import { createEffect, createResource, createSignal, on } from "solid-js";
+import { createMemo, createSignal } from "solid-js";
 import {
   fetchBulletin,
   fetchMembers,
@@ -69,74 +69,56 @@ function normalizeSections(sections: AnySection[]): SectionData[] {
 export function useBulletinForm() {
   const params = useParams<{ id: string }>();
 
-  const [existing, { refetch: refetchExisting }] = createResource(
-    () => params.id,
-    (id) => fetchBulletin(id),
+  const [existing, setExisting] = createSignal<BulletinDetail>(() =>
+    fetchBulletin(params.id),
   );
+  const template = createMemo(() => fetchTemplate());
+  const members = createMemo(() => fetchMembers());
 
-  // Reading an errored resource re-throws, so expose it as "no data" instead
-  const loaded = () => (existing.error ? undefined : existing());
-
-  const [template] = createResource(fetchTemplate);
-  const [members] = createResource(fetchMembers);
-
-  const serviceDate = () => loaded()?.serviceDate ?? "";
-  const [sections, setSections] = createSignal<SectionData[]>([]);
-  const [submitting, setSubmitting] = createSignal(false);
-  const [initialized, setInitialized] = createSignal(false);
-
-  // Reset when navigating between bulletins so the init effect re-runs
-  // instead of keeping stale data
-  createEffect(
-    on(
-      () => params.id,
-      () => setInitialized(false),
-    ),
-  );
-
-  function applyExisting(data: BulletinDetail) {
-    setSections(normalizeSections(data.sections));
-  }
-
-  createEffect(() => {
-    const data = loaded();
-    if (!initialized() && !existing.loading) {
-      if (data) {
-        applyExisting(data);
-      }
-      // Mark initialized even on 404/error to stop the loading spinner
-      setInitialized(true);
-    }
+  const loadedSections = () => normalizeSections(existing().sections);
+  const serviceDate = () => existing().serviceDate;
+  // Unsaved edits by section id, kept apart from the server copy so that a
+  // (re)load finishing while the user types can't overwrite them. Section ids
+  // repeat across bulletins, so another bulletin starts empty.
+  const [edits, setEdits] = createSignal<Record<string, SectionData>>(() => {
+    void params.id;
+    return {};
   });
+  const sections = createMemo(() =>
+    loadedSections().map((s) => edits()[s.id] ?? s),
+  );
+  const [submitting, setSubmitting] = createSignal(false);
+  // Bumped by each reload and save, so a slow older response can be told apart
+  let serverRevision = 0;
 
-  /** Re-fetches the bulletin and replaces local state with the server copy. */
+  /** Takes over the server copy, keeping unsaved edits. Rejects when it can't be fetched. */
   async function reload() {
-    const data = await refetchExisting();
-    if (data) applyExisting(data);
+    const id = params.id;
+    const revision = ++serverRevision;
+    const data = await fetchBulletin(id);
+    // Older than a later save or reload, or for a bulletin no longer shown
+    if (revision !== serverRevision || id !== params.id) return;
+    setExisting(data);
   }
 
   function resetToExisting() {
-    const data = loaded();
-    if (data) applyExisting(data);
+    setEdits({});
   }
 
   /** True when the sections differ from what was last loaded from the server. Computed on demand by the leave guards. */
   function isDirty() {
-    const data = loaded();
-    if (!data) return false;
-    return (
-      JSON.stringify(sections()) !==
-      JSON.stringify(normalizeSections(data.sections))
-    );
+    return JSON.stringify(sections()) !== JSON.stringify(loadedSections());
   }
 
   function updateSection(
     sectionId: string,
     updater: (s: SectionData) => SectionData,
   ) {
-    setSections((prev) =>
-      prev.map((s) => (s.id === sectionId ? updater(s) : s)),
-    );
+    setEdits((prev) => {
+      const current =
+        prev[sectionId] ?? loadedSections().find((s) => s.id === sectionId);
+      return current ? { ...prev, [sectionId]: updater(current) } : prev;
+    });
   }
 
   function updateWorshipItem(
@@ -378,12 +360,26 @@ export function useBulletinForm() {
     });
   }
 
-  const totalItems = () => loaded()?.totalItems ?? 0;
-  const filledItems = () => loaded()?.filledItems ?? 0;
+  const totalItems = () => existing().totalItems;
+  const filledItems = () => existing().filledItems;
 
   async function save(): Promise<{ ok: boolean }> {
     setSubmitting(true);
-    const result = await updateBulletin(params.id, { sections: sections() });
+    const saved = sections();
+    const id = params.id;
+    const result = await updateBulletin(id, { sections: saved });
+    // The saved sections are the new baseline even if the following reload
+    // fails; otherwise the next reset would bring the old ones back
+    if (result.ok && id === params.id) {
+      serverRevision++;
+      setExisting((prev) => ({ ...prev, sections: saved }));
+      // Keep only what was typed while the request was running
+      setEdits((prev) =>
+        Object.fromEntries(
+          Object.entries(prev).filter(([, s]) => !saved.includes(s)),
+        ),
+      );
+    }
     setSubmitting(false);
     return { ok: result.ok };
   }
@@ -394,7 +390,6 @@ export function useBulletinForm() {
     serviceDate,
     sections,
     submitting,
-    initialized,
     isDirty,
     totalItems,
     filledItems,

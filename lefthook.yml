@@ -7,7 +7,7 @@ pre-commit:
       stage_fixed: true
     - name: typecheck
       glob: "*.{ts,tsx}"
-      run: pnpm tsc -b --noEmit
+      run: pnpm types && pnpm tsc -b --noEmit
 
 pre-push:
   jobs:

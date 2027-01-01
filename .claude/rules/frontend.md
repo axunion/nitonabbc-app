@@ -32,7 +32,7 @@ paths:
 
 ## Icons
 
-- Use **lucide-solid**. Standard `stroke-width={1.5}`.
+- Use **@lucide/solid**. Standard `stroke-width={1.5}`.
 - Size per platform in CSS (see DESIGN.md Components → Icons): 24px for dashboard widgets and the iOS tab bar, 16px for macOS sidebar rows
 
 ## Action buttons

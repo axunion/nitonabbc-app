@@ -1,10 +1,10 @@
 import {
   createEffect,
   createMemo,
-  createResource,
   createSignal,
+  createStore,
+  snapshot,
 } from "solid-js";
-import { createStore, produce, unwrap } from "solid-js/store";
 import { fetchTemplate, resetTemplate, saveTemplate } from "@/api/bulletin.ts";
 import { showToast } from "@/components/Toast/index.ts";
 import { useLocale } from "@/store/LocaleContext.tsx";
@@ -24,7 +24,7 @@ export type TemplateEditor = ReturnType<typeof useTemplateEditor>;
 
 export function useTemplateEditor() {
   const { t } = useLocale();
-  const [templateData] = createResource(fetchTemplate);
+  const templateData = createMemo(() => fetchTemplate());
   // Store-based state keeps object identity for untouched sections/items, so
   // <For> rows are patched in place instead of recreated (which would drop
   // focus from the input being typed into).
@@ -35,26 +35,33 @@ export function useTemplateEditor() {
   const [saving, setSaving] = createSignal(false);
   const [savedSnapshot, setSavedSnapshot] = createSignal("");
 
-  createEffect(() => {
-    const data = templateData();
-    if (data && !initialized()) {
-      setState("sections", data);
+  createEffect(() => templateData(), {
+    effect: (data) => {
+      replaceSections(data);
       setSavedSnapshot(JSON.stringify(data));
       setInitialized(true);
-    }
+    },
+    error: () => showToast(t("common.error"), "error"),
   });
 
   const sections = () => state.sections;
 
+  // Stringifies the store itself, not a snapshot: only that tracks nested edits
   const isDirty = createMemo(
-    () =>
-      initialized() &&
-      JSON.stringify(unwrap(state.sections)) !== savedSnapshot(),
+    () => initialized() && JSON.stringify(state.sections) !== savedSnapshot(),
   );
+
+  function replaceSections(next: SectionTemplate[]) {
+    setState((s) => {
+      s.sections = next;
+    });
+  }
 
   // All edits funnel through here
   function mutateSections(mutator: (sections: SectionTemplate[]) => void) {
-    setState("sections", produce(mutator));
+    setState((s) => {
+      mutator(s.sections);
+    });
   }
 
   function findWorship(
@@ -264,7 +271,7 @@ export function useTemplateEditor() {
     e.preventDefault();
     setSaving(true);
     try {
-      const toSave = unwrap(state.sections);
+      const toSave = snapshot(state.sections);
       const result = await saveTemplate(toSave);
       if (result.error) {
         showToast(result.error, "error");
@@ -287,7 +294,7 @@ export function useTemplateEditor() {
         showToast(result.error ?? t("worshipTemplate.saveError"), "error");
         return;
       }
-      setState("sections", result.template);
+      replaceSections(result.template);
       setSavedSnapshot(JSON.stringify(result.template));
       showToast(t("bulletinTemplate.resetDone"), "success");
     } catch {

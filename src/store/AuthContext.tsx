@@ -1,4 +1,5 @@
-import { type Accessor, createContext, type JSX, useContext } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { type Accessor, createContext, useContext } from "solid-js";
 import type { AuthUser } from "./auth.ts";
 
 type AuthContextValue = {
@@ -18,18 +19,14 @@ type AuthProviderProps = {
 
 export function AuthProvider(props: AuthProviderProps) {
   return (
-    <AuthContext.Provider
+    <AuthContext
       value={{ user: props.user, refetch: props.refetch, logout: props.logout }}
     >
       {props.children}
-    </AuthContext.Provider>
+    </AuthContext>
   );
 }
 
 export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext);
-  if (!ctx) {
-    throw new Error("useAuth must be used within AuthProvider");
-  }
-  return ctx;
+  return useContext(AuthContext);
 }
